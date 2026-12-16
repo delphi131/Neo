@@ -5,8 +5,8 @@
     var r = i.Report;
     ViewData["Title"] = i.Title;
 }
-<p><a href="/giorno/@Ui.Url(i.PlanDay!.Date)">‹ @Ui.Date(i.PlanDay.Date)</a></p>
-<div class="kind mute small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">@Ui.Kind(i) · ore @i.Time.ToString("HH:mm")</div>
+<a class="back" href="/giorno/@Ui.Url(i.PlanDay!.Date)">@Ui.Date(i.PlanDay.Date)</a>
+<div class="eyebrow">@Ui.Kind(i) · ore @i.Time.ToString("HH:mm")</div>
 <h1>@i.Title</h1>
 @if (!string.IsNullOrEmpty(i.Subtitle)) { <p class="mute">@i.Subtitle</p> }
 @if (i.Status != ItemStatus.Pending) { <p><span class="status @i.Status">@Ui.Status(i.Status)</span> <a href="/resoconto/voce/@i.Id">Vedi resoconto</a></p> }
@@ -21,7 +21,7 @@
 
 @if (i.Type == ItemType.Workout)
 {
-    <p><a class="btn hot big" href="/allenamento/@i.Id">▶ Inizia l'allenamento guidato</a></p>
+    <p><a class="btn hot big" href="/allenamento/@i.Id">Inizia l'allenamento guidato</a></p>
     @if (i.WorkoutKind == WorkoutKind.Rower)
     {
         <div class="card"><h3>Tecnica della vogata</h3><div data-rowtech style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div></div>
@@ -33,7 +33,7 @@
         {
             <tr>
                 <td>@(st.Order + 1)</td>
-                <td><b>@st.Name</b>@if (st.Instructions != null) {<div class="small mute">@st.Instructions</div>}@if (st.Hydration != null) {<div class="small" style="color:var(--water)">💧 @st.Hydration</div>}</td>
+                <td><b>@st.Name</b>@if (st.Instructions != null) {<div class="small mute">@st.Instructions</div>}@if (st.Hydration != null) {<div class="small" style="color:var(--water)">@st.Hydration</div>}</td>
                 <td class="n">@(st.DurationSec.HasValue ? Ui.Dur(st.DurationSec) : st.Reps ?? "a fine fase")</td>
                 <td>@if (st.Level != null) { <span class="pill z@(st.Zone)">liv. @st.Level · @st.Spm spm</span> } else if (st.Zone > 0 && i.WorkoutKind is WorkoutKind.Run or WorkoutKind.Race) { <span class="pill z@(st.Zone)">@Ui.Zone(st.Zone)</span> }</td>
             </tr>

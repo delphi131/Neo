@@ -4,8 +4,8 @@
     var i = Model.Item; var r = i.Report; var w = r?.WatchWorkout;
     ViewData["Title"] = "Resoconto · " + i.Title;
 }
-<p><a href="/giorno/@Ui.Url(i.PlanDay!.Date)">‹ @Ui.Date(i.PlanDay.Date)</a></p>
-<div class="small mute" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Resoconto · @Ui.Kind(i)</div>
+<a class="back" href="/giorno/@Ui.Url(i.PlanDay!.Date)">@Ui.Date(i.PlanDay.Date)</a>
+<div class="eyebrow">Resoconto · @Ui.Kind(i)</div>
 <h1>@i.Title</h1>
 @if (r == null)
 {
@@ -22,12 +22,12 @@ else
             <div class="kpi"><b>@Ui.Dur(r.ActualDurationSec)</b><span>durata (prevista @i.DurationMin')</span></div>
             @if (r.StepsTotal > 0) { <div class="kpi"><b>@r.StepsCompleted / @r.StepsTotal</b><span>fasi completate</span></div> }
             @if (r.Rpe != null) { <div class="kpi"><b>@r.Rpe / 10</b><span>fatica percepita</span></div> }
-            @if (r.Feeling != null) { <div class="kpi"><b>@(new[] { "", "😣", "😕", "🙂", "😀", "🤩" }[r.Feeling.Value])</b><span>sensazioni @r.Feeling/5</span></div> }
+            @if (r.Feeling != null) { <div class="kpi"><b>@r.Feeling/5</b><span>sensazioni</span></div> }
         </div>
         @if (w != null)
         {
             <div class="card">
-                <h3>⌚ Dati Apple Watch · @w.ActivityType</h3>
+                <h3>Dati Apple Watch · @w.ActivityType</h3>
                 <div class="kpis">
                     <div class="kpi"><b>@Ui.Dur(w.DurationSec)</b><span>durata</span></div>
                     @if (w.ActiveKcal != null) { <div class="kpi"><b>@w.ActiveKcal?.ToString("0")</b><span>kcal attive</span></div> }
@@ -61,10 +61,10 @@ else
             <h3>Cosa fare adesso</h3>
             @if (i.WorkoutKind is WorkoutKind.Rower or WorkoutKind.Run or WorkoutKind.Race)
             {
-                <p>💧 Bevi 500 ml nell'ora successiva, a sorsi. @(r.ActualDurationSec > 3600 ? "Dopo più di un'ora aggiungi sali minerali." : "")</p>
-                <p>🍽️ Mangia entro 45' il pasto previsto, con proteine e carboidrati.</p>
+                <p>Bevi 500 ml nell'ora successiva, a sorsi. @(r.ActualDurationSec > 3600 ? "Dopo più di un'ora aggiungi sali minerali." : "")</p>
+                <p>Mangia entro 45' il pasto previsto, con proteine e carboidrati.</p>
             }
-            else { <p>🧘 5' di stretching di anche e polpacci, poi relax.</p> }
+            else { <p>5' di stretching di anche e polpacci, poi relax.</p> }
             @if (r.Rpe >= 9 && i.Steps.All(s => s.Zone < 4)) { <p class="bad">Fatica alta per una seduta facile: la prossima volta abbassa di 1 livello o di 2 colpi al minuto.</p> }
             @if (r.Rpe <= 4 && i.Steps.Any(s => s.Zone == 4)) { <p class="ok">Le ripetute ti sono sembrate facili: se succede anche la prossima volta, sali di 1 livello.</p> }
         </div>

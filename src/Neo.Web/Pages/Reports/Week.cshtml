@@ -5,7 +5,7 @@
     ViewData["Title"] = $"Settimana {w.Week}";
     var phase = w.Days.First().Day.Phase;
 }
-<p><a href="/resoconti">‹ Tutti i resoconti</a></p>
+<a class="back" href="/resoconti">Tutti i resoconti</a>
 <h1>Settimana @w.Week · @phase</h1>
 <p class="mute">Dal @Ui.Date(w.Monday)</p>
 <div class="kpis">

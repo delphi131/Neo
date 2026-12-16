@@ -20,8 +20,9 @@
   const say = t => { if (!voice || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; speechSynthesis.cancel(); speechSynthesis.speak(u); };
   const lock = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch { } };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && st.mode === 'run') lock(); });
-  $('pl-voice').textContent = voice ? '🔊' : '🔈';
-  $('pl-voice').onclick = () => { voice = !voice; localStorage.setItem('neo-voice', voice ? '1' : '0'); $('pl-voice').textContent = voice ? '🔊' : '🔈'; };
+  const vl = () => $('pl-voice').textContent = voice ? 'Voce sì' : 'Voce no';
+  vl();
+  $('pl-voice').onclick = () => { voice = !voice; localStorage.setItem('neo-voice', voice ? '1' : '0'); vl(); };
 
   const toast = (t, ms = 5000) => { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), ms); };
 
@@ -50,7 +51,7 @@
     $('pl-meta').innerHTML = meta;
     $('pl-instr').innerHTML = s.instructions ? `<p>${s.instructions}</p>` : '';
     $('pl-hydr').hidden = !s.hydration;
-    $('pl-hydr').textContent = s.hydration ? '💧 ' + s.hydration : '';
+    $('pl-hydr').textContent = s.hydration ? s.hydration : '';
     const ex = D.lib[s.key];
     $('pl-how').hidden = !ex || s.key === 'rest';
     if (ex) $('pl-howbody').innerHTML = `<ul>${ex.howTo.map(h => `<li>${h}</li>`).join('')}</ul>` +
@@ -72,7 +73,7 @@
       const left = 5 - (now() - st.getStart) / 1000;
       clock.textContent = Math.ceil(left);
       reps.textContent = '';
-      main.textContent = 'Preparati…';
+      main.textContent = 'Pronto…'; main.classList.remove('pause');
       if (left <= 0) { st.mode = 'run'; st.stepStart = now(); st.stepAcc = 0; save(); beep(1200, .3); buzz(300); render(); }
       return;
     }
@@ -85,12 +86,14 @@
         if (sl <= 3 && sl > 0 && sl !== tick.last) { beep(660, .12); tick.last = sl; }
         if (left <= 0) return next(true);
       }
-      main.textContent = st.mode === 'run' ? '❚❚ Pausa' : st.mode === 'paused' ? '▶ Riprendi' : '▶ Inizia';
+      main.textContent = st.mode === 'run' ? 'Pausa' : st.mode === 'paused' ? 'Riprendi' : 'Inizia';
+      main.classList.toggle('pause', st.mode === 'run');
     } else {
       clock.textContent = st.mode === 'idle' ? '' : fmt(stepElapsed());
       clock.style.fontSize = s.reps ? '32px' : '';
       reps.textContent = s.reps ? '× ' + s.reps : '';
-      main.textContent = st.mode === 'idle' ? '▶ Inizia' : st.mode === 'paused' ? '▶ Riprendi' : '✓ Fatto';
+      main.textContent = st.mode === 'idle' ? 'Inizia' : st.mode === 'paused' ? 'Riprendi' : 'Fatto';
+      main.classList.remove('pause');
     }
     if (s.sec) clock.style.fontSize = '';
     // promemoria acqua durante vogatore e corsa
@@ -98,7 +101,7 @@
       const mins = Math.floor(totalElapsed() / 60);
       if (mins > 0 && mins % D.drinkEvery === 0 && mins !== st.lastDrink) {
         st.lastDrink = mins; save();
-        toast('💧 Bevi 2–3 sorsi d\'acqua'); beep(520, .2); buzz([100, 80, 100]); say('Bevi qualche sorso d\'acqua');
+        toast('Bevi 2–3 sorsi d\'acqua'); beep(520, .2); buzz([100, 80, 100]); say('Bevi qualche sorso d\'acqua');
       }
     }
   }
@@ -136,7 +139,7 @@
       if (s.sec && D.kind === 'Calisthenics' && !s.rest && steps[st.idx - 1] && !steps[st.idx - 1].sec) { st.mode = 'get'; st.getStart = now(); }
       else st.mode = 'run';
     }
-    if (s.hydration) toast('💧 ' + s.hydration, 6000);
+    if (s.hydration) toast(s.hydration, 6000);
     speakStep(s);
     save(); render();
   }

@@ -6,9 +6,9 @@
 }
 <div class="pl" id="pl">
     <div class="pl-top">
-        <a href="/voce/@Model.Item.Id" class="btn ghost sm">‹ Esci</a>
+        <a href="/voce/@Model.Item.Id" class="back" style="margin:0">Esci</a>
         <div class="center"><b>@Model.Item.Title</b><div class="small mute"><span id="pl-pos"></span> · totale <span id="pl-total">0:00</span></div></div>
-        <button class="btn ghost sm" id="pl-voice" title="Voce">🔊</button>
+        <button class="btn ghost sm" id="pl-voice" title="Voce"></button>
     </div>
     <div class="pl-prog"><i id="pl-bar" style="width:0"></i></div>
 
@@ -26,22 +26,22 @@
     </div>
 
     <div class="pl-ctl" id="pl-ctl">
-        <button class="btn" id="pl-prev">‹ Indietro</button>
-        <button class="btn hot" id="pl-main">▶ Inizia</button>
-        <button class="btn" id="pl-skip">Salta ›</button>
+        <button class="btn" id="pl-prev">Indietro</button>
+        <button class="btn" id="pl-main">Inizia</button>
+        <button class="btn" id="pl-skip">Salta</button>
     </div>
 </div>
 
 <div id="pl-end" hidden>
-    <h1>Allenamento finito! 💪</h1>
+    <div class="eyebrow">@Model.Item.Title</div><h1>Allenamento finito</h1>
     <div class="kpis">
         <div class="kpi"><b id="end-time"></b><span>tempo totale</span></div>
         <div class="kpi"><b id="end-steps"></b><span>fasi completate</span></div>
     </div>
     <div class="card">
         <h3>Subito dopo</h3>
-        <p>💧 Bevi 500 ml nell'ora successiva, a piccoli sorsi. Se hai sudato molto aggiungi un pizzico di sale o sali minerali.</p>
-        <p>🍽️ Mangia entro 45 minuti il pasto previsto, con proteine e carboidrati. Poi 5' di stretching.</p>
+        <p>Bevi 500 ml nell'ora successiva, a piccoli sorsi. Se hai sudato molto aggiungi un pizzico di sale o sali minerali.</p>
+        <p>Mangia entro 45 minuti il pasto previsto, con proteine e carboidrati. Poi 5' di stretching.</p>
     </div>
     <form class="card" id="end-form">
         <h3>Il tuo resoconto</h3>

@@ -5,7 +5,7 @@
     ViewData["Title"] = "Resoconto " + Ui.Short(s.Date);
     string Metric(string m) => m switch { "steps" => "Passi", "resting_heart_rate" => "Battito a riposo", "hrv" => "Variabilità cardiaca (HRV)", "weight" => "Peso", "active_energy" => "Calorie attive", "sleep" => "Sonno (ore)", "heart_rate" => "Battito medio", "vo2max" => "VO2 max", _ => m };
 }
-<p><a href="/giorno/@Ui.Url(s.Date)">‹ Torna alla giornata</a></p>
+<a class="back" href="/giorno/@Ui.Url(s.Date)">Torna alla giornata</a>
 <h1>Resoconto di @Ui.Date(s.Date)</h1>
 <p class="mute">Settimana @d.WeekNumber · @d.Phase</p>
 <div class="kpis">
@@ -34,7 +34,7 @@
             <td class="n small">
                 @if (i.Type == ItemType.Meal) { @($"{i.Kcal} kcal") }
                 @if (i.Type == ItemType.Hydration) { @($"{i.WaterMl} ml") }
-                @if (i.Type == ItemType.Workout && r != null) { @Ui.Dur(r.ActualDurationSec) @(r.Rpe != null ? $" · fatica {r.Rpe}" : "") @(r.WatchWorkout != null ? " · ⌚" : "") }
+                @if (i.Type == ItemType.Workout && r != null) { @Ui.Dur(r.ActualDurationSec) @(r.Rpe != null ? $" · fatica {r.Rpe}" : "") @(r.WatchWorkout != null ? " · Watch" : "") }
                 @if (r?.WeightKg != null) { @($"{r.WeightKg:0.0} kg") }
             </td>
         </tr>

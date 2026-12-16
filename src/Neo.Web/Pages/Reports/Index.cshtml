@@ -1,0 +1,56 @@
+@page "/resoconti"
+@model Neo.Web.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = "Resoconti";
+    var all = Model.Weeks.SelectMany(w => w.Days).ToList();
+    var last = Model.Weights.LastOrDefault();
+}
+<h1>I tuoi resoconti</h1>
+<div class="kpis">
+    <div class="kpi"><b>@(all.Count == 0 ? 0 : (int)all.Average(d => d.Score))%</b><span>costanza media</span></div>
+    <div class="kpi"><b>@all.Sum(d => d.WorkoutsDone)</b><span>allenamenti fatti su @all.Sum(d => d.WorkoutsTotal)</span></div>
+    <div class="kpi"><b>@(all.Sum(d => d.WorkoutMinutes) / 60)h@((all.Sum(d => d.WorkoutMinutes) % 60).ToString("00"))</b><span>di allenamento</span></div>
+    <div class="kpi"><b>@(last.Kg > 0 ? last.Kg.ToString("0.0") + " kg" : "—")</b><span>ultimo peso · obiettivo @Model.Settings.TargetWeightKg.ToString("0.0")</span></div>
+</div>
+
+<h2>Andamento del peso</h2>
+@if (Model.Weights.Count < 2)
+{
+    <p class="mute">Servono almeno due pesate (lunedì e giovedì mattina) per vedere il grafico.</p>
+}
+else
+{
+    var ws = Model.Weights;
+    var min = Math.Min(ws.Min(x => x.Kg), Model.Settings.TargetWeightKg) - 0.5m;
+    var max = Math.Max(ws.Max(x => x.Kg), Model.Settings.StartWeightKg) + 0.5m;
+    int W = 600, H = 200;
+    var d0 = ws.First().Date.DayNumber; var span = Math.Max(1, ws.Last().Date.DayNumber - d0);
+    string X(DateOnly d) => (20 + (W - 40) * (d.DayNumber - d0) / (double)span).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+    string Y(decimal kg) => (10 + (H - 30) * (double)((max - kg) / (max - min))).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+    <div class="card chart">
+        <svg viewBox="0 0 @W @H" role="img" aria-label="Peso nel tempo">
+            <line x1="20" x2="@(W - 20)" y1="@Y(Model.Settings.TargetWeightKg)" y2="@Y(Model.Settings.TargetWeightKg)" stroke="var(--ok)" stroke-dasharray="6 6" stroke-width="2" />
+            <text x="@(W - 22)" y="@Y(Model.Settings.TargetWeightKg)" dy="-6" text-anchor="end" font-size="13" fill="var(--ok)">obiettivo @Model.Settings.TargetWeightKg.ToString("0.0")</text>
+            <polyline fill="none" stroke="var(--hot)" stroke-width="3" stroke-linejoin="round" points="@string.Join(" ", ws.Select(p => X(p.Date) + "," + Y(p.Kg)))" />
+            @foreach (var p in ws) { <circle cx="@X(p.Date)" cy="@Y(p.Kg)" r="4" fill="var(--hot)"><title>@Ui.Short(p.Date): @p.Kg.ToString("0.0") kg</title></circle> }
+            <text x="20" y="@(H - 4)" font-size="12" fill="var(--mute)">@Ui.Short(ws.First().Date)</text>
+            <text x="@(W - 20)" y="@(H - 4)" font-size="12" fill="var(--mute)" text-anchor="end">@Ui.Short(ws.Last().Date)</text>
+        </svg>
+    </div>
+}
+
+<h2>Settimana per settimana</h2>
+<table>
+    <tr><th>Sett.</th><th>Dal</th><th class="n">Costanza</th><th class="n">Allenamenti</th><th class="n">Minuti</th><th class="n">Peso medio</th></tr>
+    @foreach (var w in Model.Weeks)
+    {
+        <tr>
+            <td><a href="/resoconti/settimana/@w.Week">@w.Week</a></td>
+            <td>@Ui.Short(w.Monday)</td>
+            <td class="n">@w.Score%</td>
+            <td class="n">@w.WorkoutsDone/@w.WorkoutsTotal</td>
+            <td class="n">@w.Minutes'</td>
+            <td class="n">@(w.AvgWeight?.ToString("0.0") ?? "—")</td>
+        </tr>
+    }
+</table>

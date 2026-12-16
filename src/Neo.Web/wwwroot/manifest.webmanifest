@@ -1,0 +1,10 @@
+{
+  "name": "Neo · allenamento e alimentazione",
+  "short_name": "Neo",
+  "start_url": "/giorno",
+  "display": "standalone",
+  "background_color": "#131210",
+  "theme_color": "#3b2416",
+  "lang": "it",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

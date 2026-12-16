@@ -1,0 +1,7 @@
+@page
+@model ErrorModel
+@{ ViewData["Title"] = "Errore"; }
+<h1>Qualcosa è andato storto</h1>
+<p>Riprova tra poco. Se il problema continua, controlla i log di IIS (cartella <code>logs</code> del sito).</p>
+@if (Model.ShowRequestId) { <p class="small mute">Codice richiesta: <code>@Model.RequestId</code></p> }
+<p><a class="btn" href="/giorno">Torna a oggi</a></p>

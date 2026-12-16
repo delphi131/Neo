@@ -1,0 +1,46 @@
+@page "/impostazioni"
+@model SettingsModel
+@{
+    ViewData["Title"] = "Profilo";
+    var s = Model.S;
+    var age = Model.Today.Year - s.BirthYear;
+}
+<h1>Profilo e piano</h1>
+@if (Model.Message != null) { <p class="alert">@Model.Message</p> }
+
+<form method="post" asp-page-handler="Profile" class="card">
+    <h3>I tuoi dati</h3>
+    <div class="grid2">
+        <div><label>Nome</label><input name="name" value="@s.DisplayName" /></div>
+        <div><label>Anno di nascita (@age anni)</label><input name="birthYear" type="number" min="1930" max="2015" value="@s.BirthYear" /></div>
+        <div><label>Altezza (cm)</label><input name="heightCm" type="number" min="120" max="230" value="@s.HeightCm" /></div>
+        <div><label>Peso di partenza (kg)</label><input name="startWeight" inputmode="decimal" value="@s.StartWeightKg.ToString("0.0")" /></div>
+        <div><label>Peso obiettivo (kg)</label><input name="targetWeight" inputmode="decimal" value="@s.TargetWeightKg.ToString("0.0")" /></div>
+    </div>
+    <h3 style="margin-top:16px">La gara</h3>
+    <div class="grid2">
+        <div><label>Nome</label><input name="raceName" value="@s.RaceName" /></div>
+        <div><label>Data della gara</label><input name="raceDate" type="date" value="@Ui.Url(s.RaceDate)" /></div>
+        <div><label>Inizio del piano</label><input name="planStart" type="date" value="@Ui.Url(s.PlanStart)" /></div>
+    </div>
+    <p class="small mute">Il piano è di 13 settimane che finiscono con la settimana della gara. Cambiando le date, i giorni futuri non ancora registrati vengono ricalcolati.</p>
+    <p><button class="btn hot" type="submit">Salva</button></p>
+</form>
+
+<form method="post" asp-page-handler="Regenerate" class="card">
+    <h3>Rigenera il piano</h3>
+    <p class="small mute">Ricrea pasti, allenamenti e acqua dal giorno scelto in poi. Le giornate dove hai già registrato qualcosa non vengono toccate.</p>
+    <div class="row"><input name="from" type="date" value="@Ui.Url(Model.Today)" style="max-width:200px" /><button class="btn" type="submit">Rigenera</button></div>
+</form>
+
+<form method="post" asp-page-handler="Password" class="card">
+    <h3>Cambia password</h3>
+    <div class="grid2">
+        <div><label>Password attuale</label><input type="password" name="current" autocomplete="current-password" /></div>
+        <div><label>Nuova password</label><input type="password" name="password" autocomplete="new-password" minlength="8" /></div>
+    </div>
+    <p><button class="btn" type="submit">Cambia</button></p>
+</form>
+
+<form method="post" asp-page="/Account/Login" asp-page-handler="Logout"><button class="btn ghost" type="submit">Esci</button></form>
+<p class="small mute" style="margin-top:20px">Sull'iPhone: apri Neo in Safari, tocca Condividi → "Aggiungi alla schermata Home" per usarla come un'app.</p>

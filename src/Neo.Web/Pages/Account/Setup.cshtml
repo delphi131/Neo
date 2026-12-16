@@ -1,0 +1,17 @@
+@page "/primo-accesso"
+@model Neo.Web.Pages.Account.SetupModel
+@{ ViewData["Title"] = "Benvenuto"; }
+<div class="login">
+    <h1 style="color:var(--hot);letter-spacing:.2em">NEO</h1>
+    <p>Primo avvio: scegli il tuo nome e una password per proteggere l'app.</p>
+    <form method="post" class="card">
+        <label>Il tuo nome</label>
+        <input name="name" autocomplete="name" />
+        <label>Password (almeno 8 caratteri)</label>
+        <input type="password" name="password" autocomplete="new-password" required minlength="8" />
+        <label>Ripeti la password</label>
+        <input type="password" name="confirm" autocomplete="new-password" required minlength="8" />
+        @if (Model.Error != null) { <p class="bad">@Model.Error</p> }
+        <p><button class="btn hot" type="submit">Inizia</button></p>
+    </form>
+</div>

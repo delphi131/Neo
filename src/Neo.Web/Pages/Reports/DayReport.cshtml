@@ -1,0 +1,62 @@
+@page "/resoconto/giorno/{date}"
+@model Neo.Web.Pages.Reports.DayReportModel
+@{
+    var s = Model.S; var d = s.Day;
+    ViewData["Title"] = "Resoconto " + Ui.Short(s.Date);
+    string Metric(string m) => m switch { "steps" => "Passi", "resting_heart_rate" => "Battito a riposo", "hrv" => "Variabilità cardiaca (HRV)", "weight" => "Peso", "active_energy" => "Calorie attive", "sleep" => "Sonno (ore)", "heart_rate" => "Battito medio", "vo2max" => "VO2 max", _ => m };
+}
+<p><a href="/giorno/@Ui.Url(s.Date)">‹ Torna alla giornata</a></p>
+<h1>Resoconto di @Ui.Date(s.Date)</h1>
+<p class="mute">Settimana @d.WeekNumber · @d.Phase</p>
+<div class="kpis">
+    <div class="kpi"><b>@s.Score%</b><span>@s.ItemsDone di @s.ItemsTotal voci fatte</span></div>
+    <div class="kpi"><b>@s.WorkoutsDone/@s.WorkoutsTotal</b><span>allenamenti · @s.WorkoutMinutes'</span></div>
+    <div class="kpi"><b>@s.KcalEaten</b><span>kcal su @s.KcalPlanned previste</span></div>
+    <div class="kpi"><b>@s.ProteinEaten.ToString("0") g</b><span>proteine su @d.TargetProtein g</span></div>
+    <div class="kpi"><b>@Ui.L(s.WaterMl) L</b><span>acqua su @Ui.L(s.WaterTarget) L</span></div>
+    @if (s.WeightKg != null) { <div class="kpi"><b>@s.WeightKg?.ToString("0.0") kg</b><span>peso</span></div> }
+    @if (s.ActiveKcal != null) { <div class="kpi"><b>@s.ActiveKcal</b><span>kcal attive (Watch)</span></div> }
+    @if (s.DistanceKm > 0) { <div class="kpi"><b>@s.DistanceKm?.ToString("0.0") km</b><span>distanza (Watch)</span></div> }
+    @if (s.AvgHr != null) { <div class="kpi"><b>@s.AvgHr</b><span>battiti medi allenamento</span></div> }
+</div>
+@foreach (var t in Model.Tips) { <p class="alert">@t</p> }
+
+<h2>Voce per voce</h2>
+<table>
+    <tr><th>Ora</th><th>Voce</th><th>Esito</th><th class="n">Dettagli</th></tr>
+    @foreach (var i in d.Items.OrderBy(x => x.Order))
+    {
+        var r = i.Report;
+        <tr>
+            <td>@i.Time.ToString("HH:mm")</td>
+            <td><a href="/resoconto/voce/@i.Id">@i.Title</a><div class="small mute">@Ui.Kind(i)</div></td>
+            <td>@if (i.Status == ItemStatus.Pending) { <span class="mute">da fare</span> } else { <span class="status @i.Status">@Ui.Status(i.Status)</span> }</td>
+            <td class="n small">
+                @if (i.Type == ItemType.Meal) { @($"{i.Kcal} kcal") }
+                @if (i.Type == ItemType.Hydration) { @($"{i.WaterMl} ml") }
+                @if (i.Type == ItemType.Workout && r != null) { @Ui.Dur(r.ActualDurationSec) @(r.Rpe != null ? $" · fatica {r.Rpe}" : "") @(r.WatchWorkout != null ? " · ⌚" : "") }
+                @if (r?.WeightKg != null) { @($"{r.WeightKg:0.0} kg") }
+            </td>
+        </tr>
+    }
+</table>
+
+@if (s.EveningCheck != null)
+{
+    var c = s.EveningCheck;
+    <h2>Check della sera</h2>
+    <p>Energia @c.Energy/5 · sonno @c.Sleep/5 · fame @c.Hunger/5 · dolori @c.Pain/5</p>
+    @if (!string.IsNullOrEmpty(c.Notes)) { <p class="mute">@c.Notes</p> }
+}
+
+@if (Model.Samples.Count > 0)
+{
+    <h2>Dati da Apple Salute</h2>
+    <table>
+        @foreach (var g in Model.Samples.GroupBy(x => x.Metric))
+        {
+            var val = g.Key is "steps" or "active_energy" ? g.Sum(x => x.Value) : g.Average(x => x.Value);
+            <tr><td>@Metric(g.Key)</td><td class="n">@val.ToString(g.Key == "weight" || g.Key == "sleep" ? "0.0" : "0") @g.First().Unit</td></tr>
+        }
+    </table>
+}

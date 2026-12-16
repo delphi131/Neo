@@ -1,0 +1,14 @@
+@page "/accesso"
+@model Neo.Web.Pages.Account.LoginModel
+@{ ViewData["Title"] = "Accesso"; }
+<div class="login">
+    <h1 style="color:var(--hot);letter-spacing:.2em">NEO</h1>
+    <p class="mute">Allenamento e alimentazione, giorno per giorno.</p>
+    <form method="post" class="card">
+        <label>Password</label>
+        <input type="password" name="password" autocomplete="current-password" autofocus required />
+        <input type="hidden" name="returnUrl" value="@Request.Query["ReturnUrl"]" />
+        @if (Model.Error != null) { <p class="bad">@Model.Error</p> }
+        <p><button class="btn hot" type="submit">Entra</button></p>
+    </form>
+</div>

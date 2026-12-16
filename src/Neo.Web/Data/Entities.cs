@@ -1,0 +1,169 @@
+namespace Neo.Web.Data;
+
+public enum ItemType { Meal = 0, Workout = 1, Hydration = 2, Check = 3 }
+public enum WorkoutKind { None = 0, Rower = 1, Run = 2, Calisthenics = 3, Rest = 4, Stretching = 5, Race = 6 }
+public enum ItemStatus { Pending = 0, Done = 1, Partial = 2, Skipped = 3 }
+public enum CheckKind { None = 0, Weight = 1, DailyCheck = 2, WeeklyReview = 3 }
+
+/// <summary>Un giorno del piano: obiettivi e fase della preparazione.</summary>
+public class PlanDay
+{
+    public int Id { get; set; }
+    public DateOnly Date { get; set; }
+    public int WeekNumber { get; set; }
+    public string Phase { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string? Notes { get; set; }
+    public bool IsDeload { get; set; }
+    public int TargetKcal { get; set; }
+    public int TargetProtein { get; set; }
+    public int TargetCarbs { get; set; }
+    public int TargetFat { get; set; }
+    public int WaterTargetMl { get; set; }
+    public List<PlanItem> Items { get; set; } = new();
+    public List<WaterLog> WaterLogs { get; set; } = new();
+}
+
+/// <summary>Una voce della giornata: pasto, allenamento, acqua o controllo.</summary>
+public class PlanItem
+{
+    public int Id { get; set; }
+    public int PlanDayId { get; set; }
+    public PlanDay? PlanDay { get; set; }
+    public ItemType Type { get; set; }
+    public WorkoutKind WorkoutKind { get; set; }
+    public CheckKind CheckKind { get; set; }
+    public TimeOnly Time { get; set; }
+    public int Order { get; set; }
+    public string Title { get; set; } = "";
+    public string? Subtitle { get; set; }
+    /// <summary>Come farlo: testo libero con le indicazioni.</summary>
+    public string? Instructions { get; set; }
+    public int? DurationMin { get; set; }
+    public int? WaterMl { get; set; }
+    public int Kcal { get; set; }
+    public decimal Protein { get; set; }
+    public decimal Carbs { get; set; }
+    public decimal Fat { get; set; }
+    public ItemStatus Status { get; set; }
+    public DateTime? CompletedAtUtc { get; set; }
+    public List<FoodPortion> Foods { get; set; } = new();
+    public List<WorkoutStep> Steps { get; set; } = new();
+    public ItemReport? Report { get; set; }
+}
+
+public class FoodPortion
+{
+    public int Id { get; set; }
+    public int PlanItemId { get; set; }
+    public int Order { get; set; }
+    public string Food { get; set; } = "";
+    public int Grams { get; set; }
+    public int Kcal { get; set; }
+    public decimal Protein { get; set; }
+    public decimal Carbs { get; set; }
+    public decimal Fat { get; set; }
+}
+
+/// <summary>Una fase dell'allenamento guidato.</summary>
+public class WorkoutStep
+{
+    public int Id { get; set; }
+    public int PlanItemId { get; set; }
+    public int Order { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>Chiave dell'esercizio nella libreria (figura e istruzioni).</summary>
+    public string ExerciseKey { get; set; } = "";
+    public string? Instructions { get; set; }
+    public int? DurationSec { get; set; }
+    public string? Reps { get; set; }
+    public int? Round { get; set; }
+    public int? Rounds { get; set; }
+    /// <summary>Livello di resistenza del vogatore (1–16).</summary>
+    public string? Level { get; set; }
+    /// <summary>Colpi al minuto.</summary>
+    public string? Spm { get; set; }
+    /// <summary>1 recupero, 2 facile, 3 medio, 4 forte.</summary>
+    public int Zone { get; set; }
+    public bool IsRest { get; set; }
+    public string? Hydration { get; set; }
+}
+
+/// <summary>Resoconto compilato dopo aver completato una voce.</summary>
+public class ItemReport
+{
+    public int Id { get; set; }
+    public int PlanItemId { get; set; }
+    public PlanItem? PlanItem { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public ItemStatus Status { get; set; }
+    /// <summary>Fatica percepita 1–10.</summary>
+    public int? Rpe { get; set; }
+    /// <summary>Come ti sei sentito 1–5.</summary>
+    public int? Feeling { get; set; }
+    public int? ActualDurationSec { get; set; }
+    public int? StepsCompleted { get; set; }
+    public int? StepsTotal { get; set; }
+    public string? StepLog { get; set; }
+    public decimal? WeightKg { get; set; }
+    public int? Energy { get; set; }
+    public int? Sleep { get; set; }
+    public int? Hunger { get; set; }
+    public int? Pain { get; set; }
+    public string? Notes { get; set; }
+    public int? WatchWorkoutId { get; set; }
+    public WatchWorkout? WatchWorkout { get; set; }
+}
+
+public class WaterLog
+{
+    public int Id { get; set; }
+    public int PlanDayId { get; set; }
+    public DateTime AtUtc { get; set; }
+    public int Ml { get; set; }
+}
+
+/// <summary>Allenamento registrato dall'Apple Watch.</summary>
+public class WatchWorkout
+{
+    public int Id { get; set; }
+    public string? ExternalId { get; set; }
+    public string Source { get; set; } = "";
+    public string ActivityType { get; set; } = "";
+    public DateTime StartUtc { get; set; }
+    public DateTime EndUtc { get; set; }
+    public int DurationSec { get; set; }
+    public decimal? ActiveKcal { get; set; }
+    public decimal? DistanceKm { get; set; }
+    public int? AvgHeartRate { get; set; }
+    public int? MaxHeartRate { get; set; }
+    public int? PlanItemId { get; set; }
+    public DateTime ReceivedAtUtc { get; set; }
+}
+
+/// <summary>Singolo valore di salute (battito, passi, peso, HRV...).</summary>
+public class HealthSample
+{
+    public long Id { get; set; }
+    public string Metric { get; set; } = "";
+    public decimal Value { get; set; }
+    public string? Unit { get; set; }
+    public DateTime StartUtc { get; set; }
+    public DateTime? EndUtc { get; set; }
+    public string Source { get; set; } = "";
+}
+
+public class AppSettings
+{
+    public int Id { get; set; }
+    public string DisplayName { get; set; } = "Atleta";
+    public string? PasswordHash { get; set; }
+    public string ApiKey { get; set; } = "";
+    public int BirthYear { get; set; } = 1980;
+    public int HeightCm { get; set; } = 175;
+    public decimal StartWeightKg { get; set; } = 76;
+    public decimal TargetWeightKg { get; set; } = 72;
+    public DateOnly PlanStart { get; set; }
+    public DateOnly RaceDate { get; set; }
+    public string RaceName { get; set; } = "Maratona di Roma";
+}

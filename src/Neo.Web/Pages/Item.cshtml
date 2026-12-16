@@ -1,0 +1,116 @@
+@page "/voce/{id:int}"
+@model ItemModel
+@{
+    var i = Model.Item;
+    var r = i.Report;
+    ViewData["Title"] = i.Title;
+}
+<p><a href="/giorno/@Ui.Url(i.PlanDay!.Date)">‹ @Ui.Date(i.PlanDay.Date)</a></p>
+<div class="kind mute small" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">@Ui.Kind(i) · ore @i.Time.ToString("HH:mm")</div>
+<h1>@i.Title</h1>
+@if (!string.IsNullOrEmpty(i.Subtitle)) { <p class="mute">@i.Subtitle</p> }
+@if (i.Status != ItemStatus.Pending) { <p><span class="status @i.Status">@Ui.Status(i.Status)</span> <a href="/resoconto/voce/@i.Id">Vedi resoconto</a></p> }
+
+@if (!string.IsNullOrEmpty(i.Instructions))
+{
+    <div class="card">
+        <h3>Come fare</h3>
+        @foreach (var line in i.Instructions.Split('\n')) { <p>@line</p> }
+    </div>
+}
+
+@if (i.Type == ItemType.Workout)
+{
+    <p><a class="btn hot big" href="/allenamento/@i.Id">▶ Inizia l'allenamento guidato</a></p>
+    @if (i.WorkoutKind == WorkoutKind.Rower)
+    {
+        <div class="card"><h3>Tecnica della vogata</h3><div data-rowtech style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div></div>
+    }
+    <h2>Le fasi (@i.Steps.Count)</h2>
+    <table>
+        <tr><th>#</th><th>Fase</th><th>Durata</th><th>Intensità</th></tr>
+        @foreach (var st in i.Steps.OrderBy(x => x.Order))
+        {
+            <tr>
+                <td>@(st.Order + 1)</td>
+                <td><b>@st.Name</b>@if (st.Instructions != null) {<div class="small mute">@st.Instructions</div>}@if (st.Hydration != null) {<div class="small" style="color:var(--water)">💧 @st.Hydration</div>}</td>
+                <td class="n">@(st.DurationSec.HasValue ? Ui.Dur(st.DurationSec) : st.Reps ?? "a fine fase")</td>
+                <td>@if (st.Level != null) { <span class="pill z@(st.Zone)">liv. @st.Level · @st.Spm spm</span> } else if (st.Zone > 0 && i.WorkoutKind is WorkoutKind.Run or WorkoutKind.Race) { <span class="pill z@(st.Zone)">@Ui.Zone(st.Zone)</span> }</td>
+            </tr>
+        }
+    </table>
+    <h2>Come si fanno gli esercizi</h2>
+    @foreach (var key in i.Steps.Select(s => s.ExerciseKey).Distinct().Where(k => k != "rest"))
+    {
+        var ex = ExerciseLibrary.Get(key);
+        <div class="card howto">
+            <div class="fig" data-fig="@ex.Figure"></div>
+            <div>
+                <h3>@ex.Name</h3>
+                <ul>@foreach (var h in ex.HowTo) { <li>@h</li> }</ul>
+                @if (ex.Mistakes.Length > 0) { <p class="small"><b>Errori da evitare:</b> @string.Join(" ", ex.Mistakes)</p> }
+                <p class="small"><b>Respirazione:</b> @ex.Breathing</p>
+            </div>
+        </div>
+    }
+}
+
+@if (i.Type == ItemType.Meal)
+{
+    <div class="card">
+        <h3>Cosa mangiare · @i.Kcal kcal</h3>
+        <table>
+            <tr><th>Alimento</th><th class="n">g</th><th class="n">kcal</th><th class="n">P</th><th class="n">C</th><th class="n">G</th></tr>
+            @foreach (var f in i.Foods.OrderBy(x => x.Order))
+            {
+                <tr><td>@f.Food</td><td class="n">@f.Grams</td><td class="n">@f.Kcal</td><td class="n">@f.Protein.ToString("0")</td><td class="n">@f.Carbs.ToString("0")</td><td class="n">@f.Fat.ToString("0")</td></tr>
+            }
+            <tr><th>Totale</th><th></th><th class="n">@i.Kcal</th><th class="n">@i.Protein.ToString("0") g</th><th class="n">@i.Carbs.ToString("0") g</th><th class="n">@i.Fat.ToString("0") g</th></tr>
+        </table>
+    </div>
+}
+
+<form method="post" class="card">
+    <h3>@(i.Type == ItemType.Check ? "Compila il controllo" : "Registra com'è andata")</h3>
+    @if (i.Type == ItemType.Check && i.CheckKind == CheckKind.Weight)
+    {
+        <label>Peso (kg)</label>
+        <input name="weight" inputmode="decimal" placeholder="es. 75,6" value="@r?.WeightKg" required />
+        <input type="hidden" name="status" value="Done" />
+    }
+    else if (i.Type == ItemType.Check && i.CheckKind == CheckKind.DailyCheck)
+    {
+        <div class="grid2">
+            <div><label>Energia oggi</label><partial name="_Scale" model='("energy", 5, r?.Energy, "a terra", "al massimo")' /></div>
+            <div><label>Sonno stanotte</label><partial name="_Scale" model='("sleep", 5, r?.Sleep, "pessimo", "ottimo")' /></div>
+            <div><label>Fame durante il giorno</label><partial name="_Scale" model='("hunger", 5, r?.Hunger, "nessuna", "tanta")' /></div>
+            <div><label>Dolori (ginocchia, Achille, schiena)</label><partial name="_Scale" model='("pain", 5, r?.Pain, "nessuno", "forti")' /></div>
+        </div>
+        <input type="hidden" name="status" value="Done" />
+    }
+    else if (i.Type == ItemType.Check)
+    {
+        <input type="hidden" name="status" value="Done" />
+    }
+    else
+    {
+        <label>Esito</label>
+        <div class="scale">
+            <label><input type="radio" name="status" value="Done" checked /><span>✓ Fatto</span></label>
+            <label><input type="radio" name="status" value="Partial" /><span>In parte / con variazioni</span></label>
+            <label><input type="radio" name="status" value="Skipped" /><span>Saltato</span></label>
+        </div>
+    }
+    @if (i.Type == ItemType.Workout)
+    {
+        <div class="grid2">
+            <div><label>Durata reale (minuti)</label><input name="minutes" type="number" min="0" max="400" value="@(r?.ActualDurationSec / 60 ?? i.DurationMin)" /></div>
+            <div><label>Come ti sei sentito</label><partial name="_Scale" model='("feeling", 5, r?.Feeling, "male", "benissimo")' /></div>
+        </div>
+        <label>Fatica percepita (1 = passeggiata, 10 = massimo)</label>
+        <partial name="_Scale" model='("rpe", 10, r?.Rpe, "facile", "massimo")' />
+    }
+    <label>Note</label>
+    <textarea name="notes" placeholder="@(i.Type == ItemType.Meal ? "Es. pollo al posto del pesce, mezza porzione di pasta…" : "Com'è andata?")">@r?.Notes</textarea>
+    <p><button class="btn hot" type="submit">Salva e vedi il resoconto</button></p>
+</form>

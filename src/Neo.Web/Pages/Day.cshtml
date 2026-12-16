@@ -1,0 +1,95 @@
+@page "/giorno/{date?}"
+@model DayModel
+@{
+    ViewData["Title"] = Model.IsToday ? "Oggi" : Ui.Date(Model.Date);
+    var s = Model.Summary;
+}
+<section class="dayhead">
+    <div class="daynav">
+        <a href="/giorno/@Ui.Url(Model.Date.AddDays(-1))">‹ @Ui.Short(Model.Date.AddDays(-1))</a>
+        @if (!Model.IsToday) { <a href="/giorno">Oggi</a> }
+        <a href="/giorno/@Ui.Url(Model.Date.AddDays(1))">@Ui.Short(Model.Date.AddDays(1)) ›</a>
+    </div>
+    <h1>@(Model.IsToday ? "Oggi, " : "")@Ui.Date(Model.Date)</h1>
+    @if (Model.Day == null)
+    {
+        <p class="mute">Nessun piano per questo giorno. Il piano va da @Ui.Date(Model.Settings.PlanStart) alla gara del @Ui.Date(Model.Settings.RaceDate).</p>
+    }
+    else
+    {
+        var daysToRace = Model.Settings.RaceDate.DayNumber - Model.Date.DayNumber;
+        <p class="mute">Settimana @Model.Day.WeekNumber di 13 · @Model.Day.Phase · @(daysToRace > 0 ? $"{daysToRace} giorni alla {Model.Settings.RaceName}" : "")</p>
+        <p>@Model.Day.Notes</p>
+        <div class="stats">
+            <div class="stat"><b>@s!.Score%</b><span>completato</span><div class="bar"><i style="width:@s.Score%"></i></div></div>
+            <div class="stat"><b>@s.KcalEaten / @s.KcalPlanned</b><span>kcal mangiate</span><div class="bar"><i style="width:@(s.KcalPlanned == 0 ? 0 : Math.Min(100, 100 * s.KcalEaten / s.KcalPlanned))%"></i></div></div>
+            <div class="stat"><b><span data-water-total>@Ui.L(s.WaterMl)</span> / @Ui.L(s.WaterTarget) L</b><span>acqua</span><div class="bar water"><i data-water-bar style="width:@Math.Min(100, 100 * s.WaterMl / Math.Max(1, s.WaterTarget))%"></i></div></div>
+            <div class="stat"><b>@s.WorkoutsDone / @s.WorkoutsTotal</b><span>allenamenti</span><div class="bar"><i style="width:@(s.WorkoutsTotal == 0 ? 100 : 100 * s.WorkoutsDone / s.WorkoutsTotal)%"></i></div></div>
+        </div>
+    }
+</section>
+
+@if (Model.Day != null)
+{
+    <div class="card water-box">
+        <div><div class="small mute">Acqua bevuta oggi</div><span class="glass"><span data-water-total>@Ui.L(s!.WaterMl)</span> L</span> <span class="mute">di @Ui.L(s.WaterTarget) L</span></div>
+        <div class="row" style="margin-left:auto">
+            <button class="btn sm" data-water="-1" data-date="@Ui.Url(Model.Date)" title="Annulla l'ultimo">↶</button>
+            <button class="btn sm" data-water="200" data-date="@Ui.Url(Model.Date)">+ bicchiere 200 ml</button>
+            <button class="btn sm" data-water="500" data-date="@Ui.Url(Model.Date)">+ borraccia 500 ml</button>
+        </div>
+    </div>
+
+    <ul class="tl">
+        @foreach (var i in Model.Day.Items.OrderBy(x => x.Order))
+        {
+            var done = i.Status != ItemStatus.Pending;
+            <li>
+                <div class="time">@i.Time.ToString("HH:mm")</div>
+                <div class="it @Ui.Css(i) @(done ? "done" : "") @(i.Id == Model.NowItemId ? "now" : "")">
+                    <div class="kind">@Ui.Kind(i)@(i.Id == Model.NowItemId ? " · adesso" : "")</div>
+                    <div class="ttl">
+                        <a class="open" href="/voce/@i.Id">@i.Title</a>
+                        @if (done) { <span class="status @i.Status">@Ui.Status(i.Status)</span> }
+                        @if (i.Type == ItemType.Meal) { <span class="pill">@i.Kcal kcal</span> }
+                    </div>
+                    @if (!string.IsNullOrEmpty(i.Subtitle)) { <div class="sub">@i.Subtitle</div> }
+                    @if (i.Type == ItemType.Meal)
+                    {
+                        <div class="foods">@string.Join(" · ", i.Foods.OrderBy(f => f.Order).Select(f => $"{f.Food} {f.Grams} g"))</div>
+                    }
+                    @if (i.Type == ItemType.Hydration && !done) { <div class="sub">@i.Instructions</div> }
+                    <div class="acts">
+                        @switch (i.Type)
+                        {
+                            case ItemType.Workout:
+                                if (!done) { <a class="btn hot sm" href="/allenamento/@i.Id">▶ Inizia</a> }
+                                else { <a class="btn sm" href="/resoconto/voce/@i.Id">Resoconto</a> }
+                                <a class="btn ghost sm" href="/voce/@i.Id">Dettagli</a>
+                                break;
+                            case ItemType.Meal:
+                                if (!done)
+                                {
+                                    <button class="btn ok sm" data-quick="Done" data-id="@i.Id">✓ Mangiato</button>
+                                    <a class="btn ghost sm" href="/voce/@i.Id">Con variazioni</a>
+                                    <button class="btn ghost sm" data-quick="Skipped" data-id="@i.Id">Saltato</button>
+                                }
+                                else { <a class="btn sm" href="/resoconto/voce/@i.Id">Resoconto</a> <button class="btn ghost sm" data-quick="Pending" data-id="@i.Id">Annulla</button> }
+                                break;
+                            case ItemType.Hydration:
+                                if (!done) { <button class="btn sm" style="background:var(--water);color:#fff" data-quick="Done" data-id="@i.Id">💧 Bevuto @i.WaterMl ml</button> }
+                                else { <button class="btn ghost sm" data-quick="Pending" data-id="@i.Id">Annulla</button> }
+                                break;
+                            default:
+                                if (i.CheckKind == CheckKind.WeeklyReview) { <a class="btn sm" href="/resoconti/settimana/@Model.Day.WeekNumber">Apri resoconto settimana</a> }
+                                if (!done) { <a class="btn sm" style="background:var(--check);color:#fff" href="/voce/@i.Id">Compila</a> }
+                                else { <a class="btn sm" href="/resoconto/voce/@i.Id">Resoconto</a> }
+                                break;
+                        }
+                    </div>
+                </div>
+            </li>
+        }
+    </ul>
+    <p class="center" style="margin:20px 0"><a class="btn" href="/resoconto/giorno/@Ui.Url(Model.Date)">Resoconto della giornata</a></p>
+}

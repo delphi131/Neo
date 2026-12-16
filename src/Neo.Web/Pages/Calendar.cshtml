@@ -1,0 +1,39 @@
+@page "/calendario/{y:int?}/{m:int?}"
+@model CalendarModel
+@{
+    ViewData["Title"] = "Calendario";
+    var first = Model.Month;
+    int offset = ((int)first.DayOfWeek + 6) % 7;
+    int dim = DateTime.DaysInMonth(first.Year, first.Month);
+    var prev = first.AddMonths(-1); var next = first.AddMonths(1);
+    string Short(WorkoutKind k) => k switch { WorkoutKind.Rower => "Vogatore", WorkoutKind.Run => "Corsa", WorkoutKind.Stretching => "Riposo", WorkoutKind.Calisthenics => "Corpo libero", WorkoutKind.Race => "GARA", _ => "" };
+}
+<div class="spread">
+    <a class="btn ghost sm" href="/calendario/@prev.Year/@prev.Month">‹</a>
+    <h1 style="margin:0">@Ui.It.TextInfo.ToTitleCase(first.ToString("MMMM yyyy", Ui.It))</h1>
+    <a class="btn ghost sm" href="/calendario/@next.Year/@next.Month">›</a>
+</div>
+<div class="legend">
+    <span><i style="background:var(--z4)"></i>Vogatore</span><span><i style="background:var(--z2)"></i>Corsa</span>
+    <span><i style="background:var(--mute)"></i>Riposo attivo</span><span><i style="background:var(--ok)"></i>% completato</span>
+    <span>Gara: @Ui.Date(Model.Settings.RaceDate)</span>
+</div>
+<div class="cal">
+    @foreach (var h in new[] { "Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom" }) { <div class="h">@h</div> }
+    @for (int k = 0; k < offset; k++) { <span class="empty"></span> }
+    @for (int d = 1; d <= dim; d++)
+    {
+        var date = new DateOnly(first.Year, first.Month, d);
+        Model.Cells.TryGetValue(date, out var c);
+        <a href="/giorno/@Ui.Url(date)" class="@(date == Model.Today ? "today" : "") @(c?.Race == true ? "race" : "")" title="@c?.Title">
+            <b>@d</b>
+            @if (c != null)
+            {
+                <span class="dot @c.Kind"></span>
+                <span class="k @c.Kind">@Short(c.Kind)@(c.Deload ? " ·scarico" : "")</span>
+                <span class="pct"><i style="width:@c.Pct%"></i></span>
+            }
+        </a>
+    }
+</div>
+<p class="small mute" style="margin-top:12px">Tocca un giorno per vedere pasti, allenamenti, acqua e controlli.</p>

@@ -1,0 +1,101 @@
+@page "/apple-watch"
+@model WatchModel
+@inject Clock Clock
+@{
+    ViewData["Title"] = "Apple Watch";
+    var b = Model.BaseUrl; var k = Model.S.ApiKey;
+}
+<h1>⌚ Apple Watch</h1>
+<p>L'Apple Watch salva tutto nell'app <b>Salute</b> dell'iPhone. Da lì Neo riceve gli allenamenti (durata, calorie, battito, km) e li collega da solo all'attività del giorno, creando il resoconto. Puoi anche vedere il programma di oggi e segnare l'acqua dal polso.</p>
+
+<div class="card">
+    <h3>La tua chiave</h3>
+    <p class="small mute">Serve all'iPhone per mandare i dati a Neo. Non condividerla.</p>
+    <div class="grid2">
+        <div><label>Indirizzo del server</label><pre>@b</pre></div>
+        <div><label>Chiave API</label><pre id="key">@k</pre></div>
+    </div>
+    <form method="post" asp-page-handler="NewKey" class="row"><button class="btn sm ghost" type="submit">Genera nuova chiave</button><span class="small mute">(dovrai aggiornarla nei Comandi rapidi)</span></form>
+    @if (!b.StartsWith("https://")) { <p class="alert">L'iPhone deve raggiungere questo indirizzo anche fuori casa: pubblica Neo su IIS con un nome di dominio e un certificato HTTPS (vedi la guida IIS nel progetto).</p> }
+</div>
+
+<h2>1 · Allenamenti in automatico (consigliato)</h2>
+<div class="card">
+    <p><b>Con l'app "Health Auto Export"</b> (App Store, funzione Automazioni a pagamento): è il modo più completo, manda da sola allenamenti con battito, calorie e distanza.</p>
+    <ol class="steps">
+        <li>Installa <b>Health Auto Export – JSON+CSV</b> e dai accesso a Salute.</li>
+        <li>Vai su <b>Automations → New Automation → REST API</b>.</li>
+        <li>URL: <pre>@b/api/watch/health-auto-export</pre></li>
+        <li>Headers: aggiungi <code>X-Api-Key</code> con valore <code>@k</code></li>
+        <li>Data type: <b>Workouts</b> (crea una seconda automazione con <b>Health Metrics</b>: Weight, Step Count, Resting Heart Rate, Heart Rate Variability).</li>
+        <li>Formato <b>JSON</b>, intervallo "Since last sync", sincronizzazione ogni ora o dopo ogni allenamento.</li>
+    </ol>
+</div>
+
+<h2>2 · Gratis con i Comandi rapidi</h2>
+<div class="card">
+    <h3>Comando "Neo · allenamento finito"</h3>
+    <p class="small mute">Comandi rapidi → Automazione → Nuova → <b>Allenamento Apple Watch</b> → "Termina" → Esegui subito. Poi aggiungi queste azioni:</p>
+    <ol class="steps">
+        <li><b>Trova campioni di Salute</b>: tipo <i>Frequenza cardiaca</i>, data di inizio <i>nell'ultima 1 ora</i> → <b>Calcola statistiche</b> <i>Media</i> (variabile <code>Battito</code>) e di nuovo <i>Massimo</i> (variabile <code>BattitoMax</code>).</li>
+        <li><b>Trova campioni di Salute</b>: tipo <i>Energia attiva</i>, nell'ultima 1 ora → <b>Calcola statistiche</b> <i>Somma</i> (variabile <code>Kcal</code>).</li>
+        <li><b>Scegli dal menu</b>: Vogatore / Corsa / Corpo libero (salva in <code>Tipo</code>) e <b>Chiedi numero</b> "Minuti?" (variabile <code>Minuti</code>).</li>
+        <li><b>Ottieni contenuto dell'URL</b>: <pre>@b/api/watch/workout</pre> Metodo <b>POST</b>, intestazione <code>X-Api-Key: @k</code>, corpo <b>JSON</b> con i campi:
+            <pre>type = Tipo
+durationMin = Minuti
+activeKcal = Kcal
+avgHr = Battito
+maxHr = BattitoMax</pre></li>
+        <li><b>Mostra notifica</b> con il risultato.</li>
+    </ol>
+    <p class="small mute">Neo abbina l'allenamento a quello previsto in giornata con l'orario più vicino e lo segna come fatto, con il resoconto.</p>
+</div>
+<div class="card">
+    <h3>Comando "Neo · oggi" (sul Watch)</h3>
+    <ol class="steps">
+        <li>Nuovo comando → <b>Ottieni contenuto dell'URL</b>: <pre>@b/api/watch/oggi?key=@k</pre></li>
+        <li><b>Mostra risultato</b>.</li>
+        <li>Nei dettagli del comando attiva <b>Mostra su Apple Watch</b>. Aggiungilo come complicazione: al polso vedi le prossime attività, i pasti e l'acqua.</li>
+    </ol>
+</div>
+<div class="card">
+    <h3>Comando "Neo · bevuto" (sul Watch)</h3>
+    <ol class="steps">
+        <li><b>Ottieni contenuto dell'URL</b>: <pre>@b/api/watch/acqua/250?key=@k</pre> metodo <b>POST</b>.</li>
+        <li><b>Mostra notifica</b> col risultato. Attiva "Mostra su Apple Watch": un tocco = 250 ml.</li>
+    </ol>
+</div>
+<div class="card">
+    <h3>Peso, passi e battito a riposo ogni sera</h3>
+    <p class="small mute">Automazione → <b>Ora del giorno</b> 22:00 → Esegui subito. Trova in Salute l'ultimo <i>Peso</i>, la somma dei <i>Passi</i> di oggi e il <i>Battito a riposo</i>, poi <b>Ottieni contenuto dell'URL</b> POST su <code>@b/api/watch/samples</code> con <code>X-Api-Key</code> e questo JSON:</p>
+    <pre>{ "samples": [
+  { "metric": "weight", "value": 75.4, "unit": "kg" },
+  { "metric": "steps", "value": 9500 },
+  { "metric": "resting_heart_rate", "value": 54 }
+] }</pre>
+    <p class="small mute">Se il peso arriva il lunedì o il giovedì, la pesata del giorno viene compilata da sola.</p>
+</div>
+
+<h2>Ultimi dati ricevuti</h2>
+@if (Model.Workouts.Count == 0 && Model.Samples.Count == 0) { <p class="mute">Ancora nessun dato. Prova con: <code>curl -X POST @b/api/watch/workout -H "X-Api-Key: @k" -H "Content-Type: application/json" -d '{"type":"Vogatore","durationMin":40,"activeKcal":320,"avgHr":128,"maxHr":151}'</code></p> }
+@if (Model.Workouts.Count > 0)
+{
+    <table>
+        <tr><th>Quando</th><th>Tipo</th><th class="n">Durata</th><th class="n">kcal</th><th class="n">♥ media</th><th>Collegato a</th></tr>
+        @foreach (var w in Model.Workouts)
+        {
+            <tr>
+                <td>@Clock.ToLocal(w.StartUtc).ToString("dd/MM HH:mm")</td><td>@w.ActivityType</td><td class="n">@Ui.Dur(w.DurationSec)</td>
+                <td class="n">@w.ActiveKcal?.ToString("0")</td><td class="n">@w.AvgHeartRate</td>
+                <td>@if (w.PlanItemId is int id && Model.Linked.TryGetValue(id, out var t)) { <a href="/resoconto/voce/@id">@t</a> } else { <span class="mute">—</span> }</td>
+            </tr>
+        }
+    </table>
+}
+@if (Model.Samples.Count > 0)
+{
+    <h3 style="margin-top:16px">Valori di salute</h3>
+    <table>
+        @foreach (var x in Model.Samples) { <tr><td>@Clock.ToLocal(x.StartUtc).ToString("dd/MM HH:mm")</td><td>@x.Metric</td><td class="n">@x.Value.ToString("0.##") @x.Unit</td><td class="small mute">@x.Source</td></tr> }
+    </table>
+}

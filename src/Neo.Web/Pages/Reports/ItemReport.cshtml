@@ -1,0 +1,130 @@
+@page "/resoconto/voce/{id:int}"
+@model Neo.Web.Pages.Reports.ItemReportModel
+@{
+    var i = Model.Item; var r = i.Report; var w = r?.WatchWorkout;
+    ViewData["Title"] = "Resoconto · " + i.Title;
+}
+<p><a href="/giorno/@Ui.Url(i.PlanDay!.Date)">‹ @Ui.Date(i.PlanDay.Date)</a></p>
+<div class="small mute" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em">Resoconto · @Ui.Kind(i)</div>
+<h1>@i.Title</h1>
+@if (r == null)
+{
+    <p class="mute">Non ancora registrato.</p>
+    <p><a class="btn hot" href="/voce/@i.Id">Registra ora</a></p>
+}
+else
+{
+    <p><span class="status @r.Status">@Ui.Status(r.Status)</span> <span class="mute small">alle @Model.Clock.ToLocal(i.CompletedAtUtc ?? r.CreatedAtUtc).ToString("HH:mm") · <a href="/voce/@i.Id">modifica</a></span></p>
+
+    @if (i.Type == ItemType.Workout)
+    {
+        <div class="kpis">
+            <div class="kpi"><b>@Ui.Dur(r.ActualDurationSec)</b><span>durata (prevista @i.DurationMin')</span></div>
+            @if (r.StepsTotal > 0) { <div class="kpi"><b>@r.StepsCompleted / @r.StepsTotal</b><span>fasi completate</span></div> }
+            @if (r.Rpe != null) { <div class="kpi"><b>@r.Rpe / 10</b><span>fatica percepita</span></div> }
+            @if (r.Feeling != null) { <div class="kpi"><b>@(new[] { "", "😣", "😕", "🙂", "😀", "🤩" }[r.Feeling.Value])</b><span>sensazioni @r.Feeling/5</span></div> }
+        </div>
+        @if (w != null)
+        {
+            <div class="card">
+                <h3>⌚ Dati Apple Watch · @w.ActivityType</h3>
+                <div class="kpis">
+                    <div class="kpi"><b>@Ui.Dur(w.DurationSec)</b><span>durata</span></div>
+                    @if (w.ActiveKcal != null) { <div class="kpi"><b>@w.ActiveKcal?.ToString("0")</b><span>kcal attive</span></div> }
+                    @if (w.AvgHeartRate != null) { <div class="kpi"><b>@w.AvgHeartRate</b><span>battiti medi</span></div> }
+                    @if (w.MaxHeartRate != null) { <div class="kpi"><b>@w.MaxHeartRate</b><span>battiti max</span></div> }
+                    @if (w.DistanceKm > 0)
+                    {
+                        var pace = w.DurationSec / (double)w.DistanceKm.Value;
+                        <div class="kpi"><b>@w.DistanceKm?.ToString("0.0#") km</b><span>distanza</span></div>
+                        @if (i.WorkoutKind is WorkoutKind.Run or WorkoutKind.Race) { <div class="kpi"><b>@((int)pace / 60):@(((int)pace % 60).ToString("00"))</b><span>min/km</span></div> }
+                    }
+                </div>
+            </div>
+        }
+        else if (i.WorkoutKind is WorkoutKind.Rower or WorkoutKind.Run)
+        {
+            <p class="small mute">Nessun dato dal Watch per questo allenamento. <a href="/apple-watch">Come collegarlo</a></p>
+        }
+        @if (Model.Steps.Count > 0)
+        {
+            <h2>Fase per fase</h2>
+            <table>
+                <tr><th>Fase</th><th class="n">Previsto</th><th class="n">Fatto</th><th></th></tr>
+                @foreach (var s in Model.Steps)
+                {
+                    <tr><td>@s.Name</td><td class="n">@Ui.Dur(s.Planned)</td><td class="n">@Ui.Dur(s.Actual)</td><td>@(s.Done ? "✓" : "saltata")</td></tr>
+                }
+            </table>
+        }
+        <div class="card">
+            <h3>Cosa fare adesso</h3>
+            @if (i.WorkoutKind is WorkoutKind.Rower or WorkoutKind.Run or WorkoutKind.Race)
+            {
+                <p>💧 Bevi 500 ml nell'ora successiva, a sorsi. @(r.ActualDurationSec > 3600 ? "Dopo più di un'ora aggiungi sali minerali." : "")</p>
+                <p>🍽️ Mangia entro 45' il pasto previsto, con proteine e carboidrati.</p>
+            }
+            else { <p>🧘 5' di stretching di anche e polpacci, poi relax.</p> }
+            @if (r.Rpe >= 9 && i.Steps.All(s => s.Zone < 4)) { <p class="bad">Fatica alta per una seduta facile: la prossima volta abbassa di 1 livello o di 2 colpi al minuto.</p> }
+            @if (r.Rpe <= 4 && i.Steps.Any(s => s.Zone == 4)) { <p class="ok">Le ripetute ti sono sembrate facili: se succede anche la prossima volta, sali di 1 livello.</p> }
+        </div>
+    }
+
+    @if (i.Type == ItemType.Meal)
+    {
+        <div class="kpis">
+            <div class="kpi"><b>@(r.Status == ItemStatus.Partial ? "~" + i.Kcal / 2 : r.Status == ItemStatus.Skipped ? "0" : i.Kcal.ToString())</b><span>kcal del pasto</span></div>
+            <div class="kpi"><b>@i.Protein.ToString("0") g</b><span>proteine previste</span></div>
+            <div class="kpi"><b>@Model.Day.KcalEaten / @Model.Day.KcalPlanned</b><span>kcal di oggi finora</span></div>
+            <div class="kpi"><b>@Model.Day.ProteinEaten.ToString("0") g</b><span>proteine di oggi</span></div>
+        </div>
+        <p class="small">@string.Join(" · ", i.Foods.OrderBy(f => f.Order).Select(f => $"{f.Food} {f.Grams} g"))</p>
+        @if (r.Status == ItemStatus.Skipped) { <p class="alert">Pasto saltato: non recuperarlo tutto al pasto dopo, aggiungi solo un frutto o uno yogurt.</p> }
+    }
+
+    @if (i.Type == ItemType.Hydration)
+    {
+        <div class="kpis"><div class="kpi"><b>@Ui.L(Model.Day.WaterMl) L</b><span>bevuti oggi su @Ui.L(Model.Day.WaterTarget) L</span></div></div>
+    }
+
+    @if (i.CheckKind == CheckKind.Weight && r.WeightKg != null)
+    {
+        var fromStart = r.WeightKg.Value - Model.Settings.StartWeightKg;
+        var toGo = r.WeightKg.Value - Model.Settings.TargetWeightKg;
+        <div class="kpis">
+            <div class="kpi"><b>@r.WeightKg.Value.ToString("0.0") kg</b><span>oggi</span></div>
+            @if (Model.PrevWeight != null) { var d = r.WeightKg.Value - Model.PrevWeight.Value; <div class="kpi"><b class="@(d <= 0 ? "ok" : "bad")">@(d > 0 ? "+" : "")@d.ToString("0.0")</b><span>dalla pesata prima</span></div> }
+            <div class="kpi"><b class="@(fromStart <= 0 ? "ok" : "bad")">@(fromStart > 0 ? "+" : "")@fromStart.ToString("0.0")</b><span>dall'inizio (@Model.Settings.StartWeightKg.ToString("0.0"))</span></div>
+            <div class="kpi"><b>@(toGo > 0 ? toGo.ToString("0.0") : "0")</b><span>kg all'obiettivo @Model.Settings.TargetWeightKg.ToString("0.0")</span></div>
+        </div>
+        <p class="small mute">Guarda la media di 2 settimane: il peso oscilla di ±1 kg da un giorno all'altro per acqua e carboidrati.</p>
+    }
+
+    @if (i.CheckKind == CheckKind.DailyCheck)
+    {
+        <div class="kpis">
+            <div class="kpi"><b>@r.Energy/5</b><span>energia</span></div>
+            <div class="kpi"><b>@r.Sleep/5</b><span>sonno</span></div>
+            <div class="kpi"><b>@r.Hunger/5</b><span>fame</span></div>
+            <div class="kpi"><b>@r.Pain/5</b><span>dolori</span></div>
+        </div>
+        @if (r.Pain >= 3) { <p class="alert">Dolori presenti: se durano più di 2 giorni sostituisci la corsa con il vogatore facile e, se non passano, senti un medico.</p> }
+        @if (r.Hunger >= 4) { <p class="alert">Molta fame: aggiungi verdure e un frutto, e controlla di aver mangiato le proteine a ogni pasto.</p> }
+        @if (r.Energy <= 2) { <p class="alert">Poca energia: domani fai la seduta più facile e controlla di non aver tagliato i carboidrati intorno agli allenamenti.</p> }
+        <p><a class="btn" href="/resoconto/giorno/@Ui.Url(i.PlanDay.Date)">Resoconto completo della giornata</a></p>
+    }
+
+    @if (!string.IsNullOrEmpty(r.Notes)) { <div class="card"><h3>Note</h3><p>@r.Notes</p></div> }
+}
+
+@if (Model.NextItem != null)
+{
+    var n = Model.NextItem;
+    <div class="card">
+        <div class="small mute">Prossimo · ore @n.Time.ToString("HH:mm")</div>
+        <h3>@n.Title</h3>
+        <p class="mute">@n.Subtitle</p>
+        <a class="btn hot sm" href="@(n.Type == ItemType.Workout ? $"/allenamento/{n.Id}" : $"/voce/{n.Id}")">Apri</a>
+        <a class="btn ghost sm" href="/giorno/@Ui.Url(i.PlanDay.Date)">Torna alla giornata</a>
+    </div>
+}

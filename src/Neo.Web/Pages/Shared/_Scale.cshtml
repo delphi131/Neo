@@ -1,0 +1,8 @@
+@model (string Name, int Max, int? Value, string Low, string High)
+<div class="scale">
+    @for (int k = 1; k <= Model.Max; k++)
+    {
+        <label><input type="radio" name="@Model.Name" value="@k" @(Model.Value == k ? "checked" : "") /><span>@k</span></label>
+    }
+</div>
+<div class="small mute spread"><span>@Model.Low</span><span>@Model.High</span></div>

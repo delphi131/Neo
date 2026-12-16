@@ -1,0 +1,39 @@
+@page "/resoconti/settimana/{n:int}"
+@model Neo.Web.Pages.Reports.WeekModel
+@{
+    var w = Model.W;
+    ViewData["Title"] = $"Settimana {w.Week}";
+    var phase = w.Days.First().Day.Phase;
+}
+<p><a href="/resoconti">‹ Tutti i resoconti</a></p>
+<h1>Settimana @w.Week · @phase</h1>
+<p class="mute">Dal @Ui.Date(w.Monday)</p>
+<div class="kpis">
+    <div class="kpi"><b>@w.Score%</b><span>costanza</span></div>
+    <div class="kpi"><b>@w.WorkoutsDone/@w.WorkoutsTotal</b><span>allenamenti</span></div>
+    <div class="kpi"><b>@w.Minutes'</b><span>minuti di allenamento</span></div>
+    <div class="kpi"><b>@(w.AvgKcal > 0 ? w.AvgKcal.ToString() : "—")</b><span>kcal medie registrate</span></div>
+    <div class="kpi"><b>@(w.AvgWeight?.ToString("0.0") ?? "—")</b><span>peso medio @if (Model.Prev?.AvgWeight != null && w.AvgWeight != null) { var d = w.AvgWeight.Value - Model.Prev.AvgWeight.Value; <b class="@(d <= 0 ? "ok" : "bad")" style="display:inline;font-size:13px">(@(d > 0 ? "+" : "")@d.ToString("0.0"))</b> }</span></div>
+    @if (w.Km > 0) { <div class="kpi"><b>@w.Km.ToString("0.0")</b><span>km di corsa (Watch)</span></div> }
+</div>
+<table>
+    <tr><th>Giorno</th><th>Allenamento</th><th class="n">Fatto</th><th class="n">kcal</th><th class="n">Acqua</th></tr>
+    @foreach (var d in w.Days)
+    {
+        <tr>
+            <td><a href="/resoconto/giorno/@Ui.Url(d.Date)">@Ui.Short(d.Date)</a></td>
+            <td>@d.Day.Title</td>
+            <td class="n">@d.Score%</td>
+            <td class="n">@(d.MealsDone > 0 ? d.KcalEaten.ToString() : "—")</td>
+            <td class="n">@Ui.L(d.WaterMl) L</td>
+        </tr>
+    }
+</table>
+<div class="card">
+    <h3>Come regolarti</h3>
+    <ul>
+        <li>Se il peso medio non scende da 3 settimane, togli 150 kcal al giorno (20 g di pasta e 5 g d'olio).</li>
+        <li>Se scendi più di 0,7 kg a settimana o ti senti scarico nella corsa, aggiungi 150 kcal di carboidrati.</li>
+        <li>Costanza sotto il 70%: meglio sedute più corte che saltarle.</li>
+    </ul>
+</div>

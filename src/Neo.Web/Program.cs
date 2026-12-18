@@ -38,6 +38,7 @@ builder.Services.AddScoped<PlanService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<HealthIngestService>();
 builder.Services.AddScoped<PushService>();
+builder.Services.AddScoped<ExtraService>();
 builder.Services.AddSingleton<PushScheduler>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PushScheduler>());
 
@@ -73,7 +74,9 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<NeoDbContext>();
     if (db.Database.IsSqlServer()) await db.Database.MigrateAsync();
     else await db.Database.EnsureCreatedAsync();
-    await scope.ServiceProvider.GetRequiredService<PlanService>().EnsurePlanAsync();
+    var planService = scope.ServiceProvider.GetRequiredService<PlanService>();
+    await planService.EnsurePlanAsync();
+    await planService.RefreshMenuAsync();
 }
 
 app.UseForwardedHeaders();

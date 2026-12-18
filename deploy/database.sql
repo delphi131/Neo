@@ -382,3 +382,64 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218130006_PastiEAttivitaLibere'
+)
+BEGIN
+    ALTER TABLE [Settings] ADD [MenuVersion] int NOT NULL DEFAULT 0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218130006_PastiEAttivitaLibere'
+)
+BEGIN
+    ALTER TABLE [PlanItems] ADD [IsExtra] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218130006_PastiEAttivitaLibere'
+)
+BEGIN
+    ALTER TABLE [ItemReports] ADD [ActiveKcal] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218130006_PastiEAttivitaLibere'
+)
+BEGIN
+    ALTER TABLE [ItemReports] ADD [DistanceKm] decimal(9,2) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218130006_PastiEAttivitaLibere'
+)
+BEGIN
+    ALTER TABLE [FoodPortions] ADD [OriginalFood] nvarchar(400) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218130006_PastiEAttivitaLibere'
+)
+BEGIN
+    ALTER TABLE [FoodPortions] ADD [OriginalGrams] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218130006_PastiEAttivitaLibere'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261218130006_PastiEAttivitaLibere', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

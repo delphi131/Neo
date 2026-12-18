@@ -9,7 +9,7 @@ namespace Neo.Web.Services;
 /// Riceve i dati dell'Apple Watch (via Comandi rapidi di iOS o app "Health Auto Export")
 /// e li collega alle attività del piano, creando il resoconto in automatico.
 /// </summary>
-public class HealthIngestService(NeoDbContext db, Clock clock, ILogger<HealthIngestService> log)
+public class HealthIngestService(NeoDbContext db, Clock clock, ExtraService extras, ILogger<HealthIngestService> log)
 {
     public record WorkoutDto(string? Id, string? Type, DateTime? Start, DateTime? End, double? DurationMin,
         double? ActiveKcal, double? DistanceKm, double? AvgHr, double? MaxHr, string? Source);
@@ -133,6 +133,29 @@ public class HealthIngestService(NeoDbContext db, Clock clock, ILogger<HealthIng
             await db.SaveChangesAsync();
             res.Matched.Add($"{ww.ActivityType} → {item.Title}");
         }
+        else
+        {
+            // Nessun allenamento del piano corrisponde: lo aggiungo come attività libera, così conta nel giorno.
+            var localStart = clock.ToLocal(ww.StartUtc);
+            var key = ww.ActivityType.ToLowerInvariant() switch
+            {
+                var x when x.Contains("run") || x.Contains("cors") => "corsa",
+                var x when x.Contains("row") || x.Contains("vog") || x.Contains("rem") => "vogatore",
+                var x when x.Contains("walk") || x.Contains("cammin") => "camminata",
+                var x when x.Contains("cycl") || x.Contains("bici") || x.Contains("bike") => "bici",
+                var x when x.Contains("swim") || x.Contains("nuot") => "nuoto",
+                var x when x.Contains("strength") || x.Contains("core") || x.Contains("forza") || x.Contains("funz") || x.Contains("hiit") => "corpo-libero",
+                var x when x.Contains("yoga") || x.Contains("flex") || x.Contains("stretch") => "stretching",
+                _ => "altro",
+            };
+            var extra = await extras.AddFreeAsync(new FreeWorkoutInput(key, localStart, Math.Max(1, ww.DurationSec / 60), ww.DistanceKm, null, null,
+                "Registrato in automatico dall'Apple Watch."));
+            extra.Report!.WatchWorkoutId = ww.Id;
+            if (ww.ActiveKcal is > 0) extra.Report.ActiveKcal = (int)Math.Round(ww.ActiveKcal.Value);
+            ww.PlanItemId = extra.Id;
+            await db.SaveChangesAsync();
+            res.Matched.Add($"{ww.ActivityType} → {extra.Title}");
+        }
         log.LogInformation("Allenamento ricevuto: {Type} {Start}", ww.ActivityType, ww.StartUtc);
         return res with { Workouts = res.Workouts + 1 };
     }
@@ -145,8 +168,11 @@ public class HealthIngestService(NeoDbContext db, Clock clock, ILogger<HealthIng
             .Where(i => i.PlanDay!.Date == date && i.Type == ItemType.Workout).ToListAsync();
         var kinds = KindsFor(w.ActivityType);
         var t = TimeOnly.FromDateTime(local);
+        static double Gap(TimeOnly a, TimeOnly b) { var d = Math.Abs((a - b).TotalMinutes); return d > 720 ? 1440 - d : d; }
         return items
             .Where(i => kinds.Contains(i.WorkoutKind) && (i.Report == null || i.Report.WatchWorkoutId == null))
+            // Un allenamento già registrato a mano si abbina solo se l'orario è vicino; altrimenti è un'attività in più.
+            .Where(i => i.Report == null || Gap(i.Time, t) <= 120 || (i.CompletedAtUtc is DateTime c && Math.Abs((c - w.EndUtc).TotalMinutes) <= 120))
             .OrderBy(i => Math.Abs((i.Time - t).TotalMinutes) > 720 ? 1440 - Math.Abs((i.Time - t).TotalMinutes) : Math.Abs((i.Time - t).TotalMinutes))
             .FirstOrDefault();
     }
@@ -154,6 +180,9 @@ public class HealthIngestService(NeoDbContext db, Clock clock, ILogger<HealthIng
     public static WorkoutKind[] KindsFor(string type)
     {
         var s = type.ToLowerInvariant();
+        // Sport che il piano non prevede: diventano attività libere.
+        if (new[] { "swim", "nuot", "cycl", "bici", "bike", "tennis", "padel", "calcio", "soccer", "skiing", "hiking", "escurs" }.Any(s.Contains))
+            return [];
         if (s.Contains("row") || s.Contains("vog") || s.Contains("remo") || s.Contains("rema")) return [WorkoutKind.Rower];
         if (s.Contains("run") || s.Contains("cors") || s.Contains("marat")) return [WorkoutKind.Run, WorkoutKind.Race];
         if (s.Contains("walk") || s.Contains("cammin")) return [WorkoutKind.Stretching, WorkoutKind.Run];

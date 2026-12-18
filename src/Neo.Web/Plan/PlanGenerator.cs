@@ -191,7 +191,7 @@ public static class PlanGenerator
 
     // ------------------------------------------------------------------ allenamenti
 
-    private const string PreRow = "Prima: se è mattina presto basta un bicchiere d'acqua; per le ripetute mangia qualcosa di leggero 30–60' prima (pane e miele o mezza banana).";
+    private const string PreRow = "Prima: se è mattina presto basta un bicchiere d'acqua; per le ripetute mangia qualcosa di leggero 30–60' prima (pane e miele o due fette biscottate).";
     private const string PostRow = "Dopo: bevi 500 ml nell'ora successiva, a sorsi. Fai colazione entro 45 minuti, con proteine (yogurt, latte, uova).";
 
     private static PlanItem Workout(WorkoutKind k, TimeOnly t, string title, string sub, string instr, List<WorkoutStep> steps)
@@ -269,7 +269,7 @@ public static class PlanGenerator
         return Workout(WorkoutKind.Rower, t, $"Vogatore ritmo {blocks}×{blockMin}'", "Livello 7 · 24 colpi/min", PreRow + "\n" + PostRow, steps);
     }
 
-    private const string PreRun = "Prima: mangia carboidrati 1–2 ore prima (pane e miele, una banana). Bevi 250 ml 30 minuti prima.";
+    private const string PreRun = "Prima: mangia carboidrati 1–2 ore prima (pane e miele, fette biscottate). Bevi 250 ml 30 minuti prima.";
     private const string PostRun = "Dopo: 500 ml d'acqua a sorsi nell'ora successiva; se hai sudato molto aggiungi un pizzico di sale o sali minerali. Proteine e carboidrati entro un'ora.";
 
     private static PlanItem RunEasy(TimeOnly t, int min) => Workout(WorkoutKind.Run, t, $"Corsa facile {min}'", "Con la pioggia: vogatore facile, stessa durata",
@@ -310,7 +310,7 @@ public static class PlanGenerator
     }
 
     private static PlanItem Race(TimeOnly t) => Workout(WorkoutKind.Race, t, "MARATONA DI ROMA 42,2 km", "Il giorno che stavi preparando",
-        "Prima: colazione 3 ore prima (pane, miele, banana), 500 ml d'acqua entro 2 ore prima, poi solo sorsi.\nDurante: bevi a ogni ristoro (150–200 ml), un gel ogni 40' a partire dal 45'.\nDopo: acqua, sali e carboidrati subito; proteine entro 2 ore.",
+        "Prima: colazione 3 ore prima (pane e miele), 500 ml d'acqua entro 2 ore prima, poi solo sorsi.\nDurante: bevi a ogni ristoro (150–200 ml), un gel ogni 40' a partire dal 45'.\nDopo: acqua, sali e carboidrati subito; proteine entro 2 ore.",
         [
             Step("Partenza controllata", "run", null, 2, instr: "Primi 5 km più lenti del ritmo obiettivo, non farti trascinare."),
             Step("Dal 5° al 30° km", "run", null, 3, instr: "Ritmo gara costante, bevi a ogni ristoro.", hydration: "150–200 ml a ogni ristoro, gel ogni 40'."),
@@ -390,14 +390,17 @@ public static class PlanGenerator
 
     // ------------------------------------------------------------------ pasti
 
+    /// <summary>Aumenta quando cambia il menu: all'avvio Neo aggiorna i pasti dei giorni futuri.</summary>
+    public const int MenuVersion = 2;   // 2: niente frutta
+
     private record MealT(int H, int M, string Name, string Desc, (string Food, int G)[] Foods);
 
     private static readonly MealT[][] Menu =
     [
         // Lunedì
         [
-            new(7, 50, "Colazione", "Yogurt con avena, banana e noci", [("yogurt greco 0%", 200), ("fiocchi d'avena", 50), ("banana", 120), ("noci", 10)]),
-            new(10, 30, "Spuntino", "Una mela", [("mela", 150)]),
+            new(7, 50, "Colazione", "Yogurt con avena e noci, fette biscottate", [("yogurt greco 0%", 200), ("fiocchi d'avena", 50), ("noci", 10), ("fette biscottate", 30)]),
+            new(10, 30, "Spuntino", "Gallette di riso e fiocchi di latte", [("gallette di riso", 20), ("fiocchi di latte", 100)]),
             new(13, 0, "Pranzo", "Pasta integrale al pomodoro e tonno, insalata", [("pasta integrale", 80), ("passata di pomodoro", 100), ("tonno al naturale", 80), ("verdure", 200), ("olio extravergine", 10)]),
             new(16, 30, "Merenda", "Pane integrale e bresaola", [("pane integrale", 40), ("bresaola", 40)]),
             new(20, 0, "Cena", "Pollo alla piastra, patate al forno, verdure", [("petto di pollo", 180), ("patate", 250), ("verdure", 250), ("olio extravergine", 10)]),
@@ -405,16 +408,16 @@ public static class PlanGenerator
         ],
         // Martedì
         [
-            new(6, 30, "Prima delle ripetute", "Pane con miele e mezza banana", [("pane comune", 30), ("miele", 10), ("banana", 60)]),
-            new(8, 0, "Colazione dopo", "Latte con proteine e avena", [("latte parzialmente scremato", 250), ("proteine whey", 25), ("fiocchi d'avena", 40), ("banana", 60)]),
+            new(6, 30, "Prima delle ripetute", "Pane con miele", [("pane comune", 35), ("miele", 15)]),
+            new(8, 0, "Colazione dopo", "Latte con proteine e avena", [("latte parzialmente scremato", 250), ("proteine whey", 25), ("fiocchi d'avena", 55)]),
             new(13, 0, "Pranzo", "Riso e lenticchie con verdure e parmigiano", [("riso basmati", 70), ("lenticchie secche", 50), ("verdure", 200), ("olio extravergine", 10), ("parmigiano", 10)]),
-            new(16, 30, "Merenda", "Yogurt greco e kiwi", [("yogurt greco 0%", 170), ("kiwi", 150)]),
+            new(16, 30, "Merenda", "Yogurt greco con avena e miele", [("yogurt greco 0%", 170), ("fiocchi d'avena", 20), ("miele", 10)]),
             new(20, 0, "Cena", "Salmone al forno, pane integrale, verdure", [("salmone", 180), ("pane integrale", 60), ("verdure", 250), ("olio extravergine", 5)]),
         ],
         // Mercoledì
         [
-            new(7, 30, "Colazione", "Pane integrale e miele, yogurt, arancia", [("pane integrale", 60), ("miele", 10), ("yogurt greco 0%", 170), ("arancia", 150)]),
-            new(10, 30, "Spuntino", "Mela e noci", [("mela", 150), ("noci", 15)]),
+            new(7, 30, "Colazione", "Pane integrale e miele, yogurt", [("pane integrale", 70), ("miele", 15), ("yogurt greco 0%", 170)]),
+            new(10, 30, "Spuntino", "Gallette di riso e noci", [("gallette di riso", 25), ("noci", 15)]),
             new(13, 0, "Pranzo", "Farro con ceci e verdure", [("farro", 80), ("ceci lessati", 150), ("verdure", 200), ("olio extravergine", 10)]),
             new(19, 0, "Dopo la corsa", "Latte con proteine", [("latte parzialmente scremato", 250), ("proteine whey", 25)]),
             new(20, 30, "Cena", "Frittata di 3 uova con verdure, pane integrale", [("uova", 180), ("verdure", 250), ("pane integrale", 50), ("olio extravergine", 5)]),
@@ -422,45 +425,45 @@ public static class PlanGenerator
         ],
         // Giovedì
         [
-            new(7, 50, "Colazione", "Yogurt con avena, banana e noci", [("yogurt greco 0%", 200), ("fiocchi d'avena", 60), ("banana", 120), ("noci", 10)]),
+            new(7, 50, "Colazione", "Yogurt con avena e noci, fette biscottate", [("yogurt greco 0%", 200), ("fiocchi d'avena", 60), ("noci", 10), ("fette biscottate", 30)]),
             new(10, 30, "Spuntino", "Pane integrale e bresaola", [("pane integrale", 40), ("bresaola", 50)]),
             new(13, 0, "Pranzo", "Pasta al pomodoro, tacchino ai ferri, insalata", [("pasta di semola", 80), ("passata di pomodoro", 100), ("parmigiano", 10), ("fesa di tacchino", 120), ("verdure", 200), ("olio extravergine", 10)]),
-            new(16, 30, "Merenda", "Yogurt greco e kiwi", [("yogurt greco 0%", 150), ("kiwi", 100)]),
+            new(16, 30, "Merenda", "Yogurt greco con avena", [("yogurt greco 0%", 150), ("fiocchi d'avena", 20)]),
             new(20, 0, "Cena", "Merluzzo al forno con patate e verdure", [("merluzzo", 220), ("patate", 250), ("verdure", 250), ("olio extravergine", 10)]),
         ],
         // Venerdì
         [
-            new(7, 30, "Colazione", "Yogurt con avena, kiwi e noci", [("yogurt greco 0%", 200), ("fiocchi d'avena", 40), ("kiwi", 150), ("noci", 10)]),
-            new(10, 30, "Spuntino", "Un'arancia", [("arancia", 200)]),
+            new(7, 30, "Colazione", "Yogurt con avena e noci", [("yogurt greco 0%", 200), ("fiocchi d'avena", 60), ("noci", 10)]),
+            new(10, 30, "Spuntino", "Gallette di riso e fiocchi di latte", [("gallette di riso", 20), ("fiocchi di latte", 100)]),
             new(13, 0, "Pranzo", "Insalatona con tonno, uovo e pane integrale", [("tonno al naturale", 80), ("uova", 60), ("verdure", 250), ("pane integrale", 60), ("olio extravergine", 10)]),
-            new(16, 30, "Merenda", "Fiocchi di latte e mela", [("fiocchi di latte", 150), ("mela", 150)]),
+            new(16, 30, "Merenda", "Fiocchi di latte e gallette di riso", [("fiocchi di latte", 150), ("gallette di riso", 20)]),
             new(20, 0, "Cena", "Tagliata di manzo, patate, verdure", [("manzo magro", 180), ("patate", 200), ("verdure", 300), ("olio extravergine", 10)]),
             new(21, 45, "Sera", "Un quadratino di fondente", [("cioccolato fondente 85%", 10)]),
         ],
         // Sabato
         [
-            new(7, 30, "Colazione", "Pane integrale e miele, yogurt, banana", [("pane integrale", 80), ("miele", 20), ("yogurt greco 0%", 200), ("banana", 120)]),
-            new(10, 30, "Spuntino", "Mela e noci", [("mela", 150), ("noci", 15)]),
+            new(7, 30, "Colazione", "Pane integrale e miele, yogurt, fette biscottate", [("pane integrale", 80), ("miele", 20), ("yogurt greco 0%", 200), ("fette biscottate", 30)]),
+            new(10, 30, "Spuntino", "Gallette di riso e noci", [("gallette di riso", 25), ("noci", 15)]),
             new(13, 0, "Pranzo", "Riso basmati con pollo e verdure", [("riso basmati", 100), ("petto di pollo", 150), ("verdure", 200), ("olio extravergine", 10)]),
-            new(16, 30, "Merenda", "Latte con proteine e banana", [("latte parzialmente scremato", 250), ("proteine whey", 25), ("banana", 120)]),
+            new(16, 30, "Merenda", "Latte con proteine e avena", [("latte parzialmente scremato", 250), ("proteine whey", 25), ("fiocchi d'avena", 30)]),
             new(20, 0, "Cena", "Pasta al pomodoro e parmigiano, merluzzo, poche verdure cotte", [("pasta di semola", 110), ("passata di pomodoro", 150), ("parmigiano", 15), ("olio extravergine", 10), ("merluzzo", 150), ("verdure", 150)]),
         ],
         // Domenica
         [
-            new(6, 45, "Prima del lungo", "Pane, miele e banana, 2 ore prima", [("pane comune", 80), ("miele", 25), ("banana", 120)]),
+            new(6, 45, "Prima del lungo", "Pane e miele, 2 ore prima", [("pane comune", 100), ("miele", 30)]),
             new(11, 30, "Dopo il lungo", "Latte con proteine e avena", [("latte parzialmente scremato", 300), ("proteine whey", 30), ("fiocchi d'avena", 40)]),
             new(13, 30, "Pranzo", "Pasta al ragù magro con parmigiano, insalata", [("pasta di semola", 100), ("macinato magro di manzo", 100), ("passata di pomodoro", 150), ("parmigiano", 10), ("olio extravergine", 10), ("verdure", 200)]),
-            new(17, 0, "Merenda", "Arancia", [("arancia", 200)]),
+            new(17, 0, "Merenda", "Yogurt greco e miele", [("yogurt greco 0%", 150), ("miele", 10)]),
             new(20, 30, "Cena", "Pizza margherita (la cena libera della settimana)", [("pizza margherita", 320)]),
         ],
     ];
 
     private static readonly MealT[] RaceDayMenu =
     [
-        new(5, 0, "Colazione pre-gara", "3 ore prima: pane, miele, banana. Niente cibi nuovi.", [("pane comune", 100), ("miele", 30), ("banana", 120)]),
-        new(7, 15, "Ultimo spuntino", "45' prima del via: mezzo gel o mezza banana", [("banana", 60)]),
+        new(5, 0, "Colazione pre-gara", "3 ore prima: pane e miele. Niente cibi nuovi.", [("pane comune", 120), ("miele", 35)]),
+        new(7, 15, "Ultimo spuntino", "45' prima del via: mezzo gel o due fette biscottate", [("fette biscottate", 20)]),
         new(13, 30, "Pranzo di recupero", "Pasta al pomodoro e parmigiano, pollo", [("pasta di semola", 120), ("passata di pomodoro", 150), ("parmigiano", 15), ("petto di pollo", 150), ("olio extravergine", 10)]),
-        new(17, 0, "Merenda", "Yogurt, banana e miele", [("yogurt greco 0%", 200), ("banana", 120), ("miele", 20)]),
+        new(17, 0, "Merenda", "Yogurt, avena e miele", [("yogurt greco 0%", 200), ("fiocchi d'avena", 30), ("miele", 20)]),
         new(20, 30, "Cena", "Pizza margherita: te la sei meritata", [("pizza margherita", 350)]),
     ];
 

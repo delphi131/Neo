@@ -8,6 +8,7 @@
 <a class="back" href="/giorno/@Ui.Url(i.PlanDay!.Date)">@Ui.Date(i.PlanDay.Date)</a>
 <div class="eyebrow">@Ui.Kind(i) · ore @i.Time.ToString("HH:mm")</div>
 <h1>@i.Title</h1>
+@if (TempData["Msg"] is string msg) { <p class="alert">@msg</p> }
 @if (!string.IsNullOrEmpty(i.Subtitle)) { <p class="mute">@i.Subtitle</p> }
 @if (i.Status != ItemStatus.Pending) { <p><span class="status @i.Status">@Ui.Status(i.Status)</span> <a href="/resoconto/voce/@i.Id">Vedi resoconto</a></p> }
 
@@ -21,7 +22,7 @@
 
 @if (i.Type == ItemType.Workout)
 {
-    <p><a class="btn hot big" href="/allenamento/@i.Id">Inizia l'allenamento guidato</a></p>
+    @if (i.Steps.Count > 0) { <p><a class="btn hot big" href="/allenamento/@i.Id">Inizia l'allenamento guidato</a></p> }
     @if (i.WorkoutKind == WorkoutKind.Rower)
     {
         <div class="card"><h3>Tecnica della vogata</h3><div data-rowtech style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div></div>
@@ -59,11 +60,51 @@
 {
     <div class="card">
         <h3>Cosa mangiare · @i.Kcal kcal</h3>
+        <p class="small mute">Tocca un alimento per cambiarlo: Neo propone gli equivalenti con i grammi giusti.</p>
         <table>
             <tr><th>Alimento</th><th class="n">g</th><th class="n">kcal</th><th class="n">P</th><th class="n">C</th><th class="n">G</th></tr>
             @foreach (var f in i.Foods.OrderBy(x => x.Order))
             {
-                <tr><td>@f.Food</td><td class="n">@f.Grams</td><td class="n">@f.Kcal</td><td class="n">@f.Protein.ToString("0")</td><td class="n">@f.Carbs.ToString("0")</td><td class="n">@f.Fat.ToString("0")</td></tr>
+                var alts = Neo.Web.Plan.FoodTable.Alternatives(f.Food, f.Grams);
+                <tr class="food-row">
+                    <td>
+                        <button type="button" class="food-name" data-swap-toggle="@f.Id" title="Cambia alimento">@f.Food <span class="swap-ico">⇄</span></button>
+                        @if (f.OriginalFood != null) { <div class="small mute">al posto di @f.OriginalFood @f.OriginalGrams g</div> }
+                    </td>
+                    <td class="n">@f.Grams</td><td class="n">@f.Kcal</td><td class="n">@f.Protein.ToString("0")</td><td class="n">@f.Carbs.ToString("0")</td><td class="n">@f.Fat.ToString("0")</td>
+                </tr>
+                <tr class="swap-row" data-swap-row="@f.Id" hidden>
+                    <td colspan="6">
+                        <form method="post" asp-page-handler="Swap" asp-route-id="@i.Id" class="swap-form">
+                            <input type="hidden" name="portionId" value="@f.Id" />
+                            <label>Al posto di <b>@f.Food @f.Grams g</b> mangio</label>
+                            <div class="row" style="gap:8px;flex-wrap:wrap">
+                                <select name="food" data-swap-food style="flex:2;min-width:180px">
+                                    <option value="@f.Food" data-grams="@f.Grams" selected>@f.Food (stesso, cambio solo i grammi)</option>
+                                    @if (alts.Count > 0)
+                                    {
+                                        <optgroup label="Equivalenti">
+                                            @foreach (var a in alts) { <option value="@a.Food" data-grams="@a.Grams">@a.Food · @a.Grams g</option> }
+                                        </optgroup>
+                                    }
+                                    <optgroup label="Tutti gli alimenti">
+                                        @foreach (var other in Neo.Web.Plan.FoodTable.All.Where(x => x != f.Food && !alts.Any(a => a.Food == x)))
+                                        {
+                                            var g = Neo.Web.Plan.FoodTable.Equivalent(f.Food, f.Grams, other);
+                                            <option value="@other" data-grams="@g">@other · @g g</option>
+                                        }
+                                    </optgroup>
+                                </select>
+                                <input name="grams" type="number" min="1" max="2000" value="@f.Grams" data-swap-grams style="flex:1;max-width:110px" aria-label="Grammi" />
+                            </div>
+                            <label class="check"><input type="checkbox" name="future" value="true" /> Cambialo anche in questo pasto nei prossimi giorni</label>
+                            <div class="row" style="gap:8px;margin-top:8px">
+                                <button class="btn hot sm" type="submit">Salva</button>
+                                @if (f.OriginalFood != null) { <button class="btn ghost sm" type="submit" formaction="?handler=Restore&amp;portionId=@f.Id">Rimetti @f.OriginalFood</button> }
+                            </div>
+                        </form>
+                    </td>
+                </tr>
             }
             <tr><th>Totale</th><th></th><th class="n">@i.Kcal</th><th class="n">@i.Protein.ToString("0") g</th><th class="n">@i.Carbs.ToString("0") g</th><th class="n">@i.Fat.ToString("0") g</th></tr>
         </table>
@@ -114,3 +155,27 @@
     <textarea name="notes" placeholder="@(i.Type == ItemType.Meal ? "Es. pollo al posto del pesce, mezza porzione di pasta…" : "Com'è andata?")">@r?.Notes</textarea>
     <p><button class="btn hot" type="submit">Salva e vedi il resoconto</button></p>
 </form>
+
+@if (i.IsExtra)
+{
+    <form method="post" asp-page-handler="Delete" asp-route-id="@i.Id" onsubmit="return confirm('Elimino questa attività libera?')">
+        <button class="btn ghost" type="submit">Elimina questa attività</button>
+    </form>
+}
+
+@section Scripts {
+<script>
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-swap-toggle]');
+  if (!t) return;
+  const row = document.querySelector(`[data-swap-row="${t.dataset.swapToggle}"]`);
+  if (row) row.hidden = !row.hidden;
+});
+document.addEventListener('change', e => {
+  if (!e.target.matches('[data-swap-food]')) return;
+  const opt = e.target.selectedOptions[0];
+  const g = e.target.form.querySelector('[data-swap-grams]');
+  if (opt && g) g.value = opt.dataset.grams;
+});
+</script>
+}

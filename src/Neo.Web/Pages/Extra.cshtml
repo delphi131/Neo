@@ -1,0 +1,71 @@
+@page "/attivita"
+@model ExtraModel
+@{
+    ViewData["Title"] = "Allenamento libero";
+}
+<a class="back" href="/giorno">Oggi</a>
+<h1>Allenati <em>quando vuoi</em></h1>
+<p class="mute">Tutto quello che fai qui viene aggiunto alla giornata e conta nei resoconti: minuti, calorie e km.</p>
+
+<div class="section-title"><span>Avvia il cronometro</span></div>
+<div class="acts-grid">
+    @foreach (var a in ExtraService.Activities)
+    {
+        <a href="/attivita/cronometro/@a.Key"><b>@a.Name</b><span>Parti adesso</span></a>
+    }
+</div>
+
+@if (Model.Templates.Count > 0)
+{
+    <div class="section-title"><span>Fai adesso un allenamento del piano</span></div>
+    <div class="card">
+        <p class="small mute">Con la guida passo passo (tempi, livelli, esercizi). Lo aggiungo a oggi come allenamento in più.</p>
+        @foreach (var t in Model.Templates)
+        {
+            <form method="post" asp-page-handler="Copy" class="tpl">
+                <input type="hidden" name="sourceId" value="@t.Id" />
+                <div><b>@t.Title</b><div class="small mute">@Ui.Kind(t)@(t.DurationMin > 0 ? $" · {t.DurationMin} min" : "")@(t.Subtitle != null ? $" · {t.Subtitle}" : "")</div></div>
+                <button class="btn hot sm" type="submit">Inizia</button>
+            </form>
+        }
+    </div>
+}
+
+<div class="section-title"><span>Inserisci un'attività già fatta</span></div>
+<form method="post" asp-page-handler="Manual" class="card">
+    <div class="grid2">
+        <div>
+            <label>Attività</label>
+            <select name="activity">@foreach (var a in ExtraService.Activities) { <option value="@a.Key">@a.Name</option> }</select>
+        </div>
+        <div><label>Minuti</label><input name="minutes" type="number" min="1" max="600" required value="30" /></div>
+        <div><label>Giorno</label><input name="date" type="date" value="@Model.Now.ToString("yyyy-MM-dd")" required /></div>
+        <div><label>Ora di inizio</label><input name="time" type="time" value="@Model.Now.AddMinutes(-30).ToString("HH:mm")" required /></div>
+        <div><label>Km (se li sai)</label><input name="km" inputmode="decimal" placeholder="es. 6,5" /></div>
+        <div><label>Come ti sei sentito</label><partial name="_Scale" model='("feeling", 5, (int?)null, "male", "benissimo")' /></div>
+    </div>
+    <label>Fatica percepita (1 = passeggiata, 10 = massimo)</label>
+    <partial name="_Scale" model='("rpe", 10, (int?)null, "facile", "massimo")' />
+    <label>Note</label>
+    <textarea name="notes" placeholder="Com'è andata?"></textarea>
+    <p><button class="btn hot" type="submit">Salva e vedi il resoconto</button></p>
+</form>
+
+@section Scripts {
+<script>
+// Se hai un cronometro acceso, mostralo in cima.
+(() => {
+  for (let k = 0; k < localStorage.length; k++) {
+    const key = localStorage.key(k);
+    if (!key.startsWith('neo-sw-')) continue;
+    const st = JSON.parse(localStorage.getItem(key) || 'null');
+    if (!st || !st.startedAt) continue;
+    const a = document.createElement('a');
+    a.className = 'btn hot big'; a.style.margin = '12px 0'; a.href = '/attivita/cronometro/' + key.slice(7);
+    a.textContent = st.since ? 'Cronometro in corso: torna all\'attività' : 'Attività in pausa: riprendi';
+    document.querySelector('h1').after(a);
+    break;
+  }
+})();
+</script>
+}

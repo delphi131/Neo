@@ -311,3 +311,23 @@ pre{background:rgba(0,0,0,.3)}
 
 /* Gli elementi nascosti restano nascosti anche se hanno la classe .btn */
 [hidden] { display: none !important; }
+
+/* Cambio alimento nella tabella del pasto */
+.food-name{all:unset;cursor:pointer;color:var(--ink);border-bottom:1px dashed rgba(169,157,255,.45)}
+.food-name .swap-ico{color:var(--accent2);font-size:13px;margin-left:4px}
+.swap-row td{background:rgba(122,107,255,.08);border-radius:14px;padding:12px}
+.swap-form label{display:block;margin:0 0 8px}
+label.check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;color:var(--mute)}
+label.check input{width:auto;margin:0}
+
+/* Allenamento libero e cronometro */
+.acts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.acts-grid a{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:18px;background:var(--fill);color:var(--ink);border:1px solid var(--line)}
+.acts-grid a b{font-size:16px}.acts-grid a span{font-size:13px;color:var(--mute)}
+.stopwatch{text-align:center;padding:26px 10px}
+.stopwatch .clock{font:700 68px/1 var(--round);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:18px 0 6px}
+.stopwatch .orb{margin:0 auto}
+.stopwatch .row{justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.tpl{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.tpl:first-of-type{border-top:0}
+.tpl div{flex:1}

@@ -47,6 +47,8 @@ public class PlanItem
     public decimal Fat { get; set; }
     public ItemStatus Status { get; set; }
     public DateTime? CompletedAtUtc { get; set; }
+    /// <summary>Attività aggiunta da te (allenamento libero), non prevista dal piano.</summary>
+    public bool IsExtra { get; set; }
     /// <summary>Quando è partita la notifica push di inizio attività (null = non ancora inviata).</summary>
     public DateTime? NotifiedAtUtc { get; set; }
     public List<FoodPortion> Foods { get; set; } = new();
@@ -61,6 +63,9 @@ public class FoodPortion
     public int Order { get; set; }
     public string Food { get; set; } = "";
     public int Grams { get; set; }
+    /// <summary>Alimento previsto dal piano, se l'hai sostituito (null = non cambiato).</summary>
+    public string? OriginalFood { get; set; }
+    public int? OriginalGrams { get; set; }
     public int Kcal { get; set; }
     public decimal Protein { get; set; }
     public decimal Carbs { get; set; }
@@ -104,6 +109,9 @@ public class ItemReport
     /// <summary>Come ti sei sentito 1–5.</summary>
     public int? Feeling { get; set; }
     public int? ActualDurationSec { get; set; }
+    /// <summary>Calorie attive (dal Watch o stimate da durata e intensità).</summary>
+    public int? ActiveKcal { get; set; }
+    public decimal? DistanceKm { get; set; }
     public int? StepsCompleted { get; set; }
     public int? StepsTotal { get; set; }
     public string? StepLog { get; set; }
@@ -173,6 +181,8 @@ public class AppSettings
     public string? VapidPrivateKey { get; set; }
     /// <summary>Minuti di anticipo della notifica rispetto all'orario dell'attività.</summary>
     public int NotifyLeadMin { get; set; }
+    /// <summary>Versione del menu applicata ai giorni futuri (per aggiornarli quando cambia il menu).</summary>
+    public int MenuVersion { get; set; }
 }
 
 /// <summary>Un dispositivo (iPhone, Mac...) iscritto alle notifiche push.</summary>

@@ -19,11 +19,18 @@ else
     @if (i.Type == ItemType.Workout)
     {
         <div class="kpis">
-            <div class="kpi"><b>@Ui.Dur(r.ActualDurationSec)</b><span>durata (prevista @i.DurationMin')</span></div>
+            <div class="kpi"><b>@Ui.Dur(r.ActualDurationSec)</b><span>@(i.IsExtra ? "durata" : $"durata (prevista {i.DurationMin}')")</span></div>
             @if (r.StepsTotal > 0) { <div class="kpi"><b>@r.StepsCompleted / @r.StepsTotal</b><span>fasi completate</span></div> }
             @if (r.Rpe != null) { <div class="kpi"><b>@r.Rpe / 10</b><span>fatica percepita</span></div> }
             @if (r.Feeling != null) { <div class="kpi"><b>@r.Feeling/5</b><span>sensazioni</span></div> }
+            @if (w == null && r.ActiveKcal != null) { <div class="kpi"><b>@r.ActiveKcal</b><span>kcal stimate</span></div> }
+            @if (w == null && r.DistanceKm > 0)
+            {
+                <div class="kpi"><b>@r.DistanceKm?.ToString("0.0#") km</b><span>distanza</span></div>
+                @if (r.ActualDurationSec > 0 && i.WorkoutKind == WorkoutKind.Run) { var pace = r.ActualDurationSec.Value / (double)r.DistanceKm.Value; <div class="kpi"><b>@((int)pace / 60):@(((int)pace % 60).ToString("00"))</b><span>min/km</span></div> }
+            }
         </div>
+        @if (i.IsExtra) { <p class="small mute">Attività libera: è stata aggiunta alla giornata e conta nei minuti e nelle calorie di oggi e della settimana.</p> }
         @if (w != null)
         {
             <div class="card">

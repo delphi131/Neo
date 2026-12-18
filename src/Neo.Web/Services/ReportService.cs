@@ -51,10 +51,23 @@ public class ReportService(NeoDbContext db, PlanService plan)
             meals.Count(Done), meals.Count, meals.Sum(m => m.Kcal), kcalEaten, protEaten,
             water, day.WaterTargetMl,
             weight,
-            watch.Count > 0 ? (int)watch.Sum(w => w!.ActiveKcal ?? 0) : null,
-            watch.Count > 0 ? watch.Sum(w => w!.DistanceKm ?? 0) : null,
+            ActiveKcal(workouts.Where(Done)),
+            Distance(workouts.Where(Done)),
             hrs.Count > 0 ? (int)hrs.Average() : null,
             items.FirstOrDefault(i => i.CheckKind == CheckKind.DailyCheck)?.Report);
+    }
+
+    // Calorie e km: dal Watch se c'è, altrimenti dal resoconto (stima di Neo o inseriti a mano).
+    private static int? ActiveKcal(IEnumerable<PlanItem> done)
+    {
+        var v = done.Select(w => w.Report?.WatchWorkout?.ActiveKcal is decimal k ? (int)k : w.Report?.ActiveKcal).Where(x => x.HasValue).ToList();
+        return v.Count > 0 ? v.Sum() : null;
+    }
+
+    private static decimal? Distance(IEnumerable<PlanItem> done)
+    {
+        var v = done.Select(w => w.Report?.WatchWorkout?.DistanceKm ?? w.Report?.DistanceKm).Where(x => x.HasValue).ToList();
+        return v.Count > 0 ? v.Sum() : null;
     }
 
     public async Task<DaySummary?> DayAsync(DateOnly date)

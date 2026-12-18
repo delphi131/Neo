@@ -1,0 +1,89 @@
+@page "/attivita/cronometro/{key}"
+@model StopwatchModel
+@{
+    ViewData["Title"] = Model.Activity.Name;
+}
+<a class="back" href="/attivita">Allenamento libero</a>
+<div class="card stopwatch" data-sw="@Model.Activity.Key">
+    <div class="eyebrow">Attività libera</div>
+    <h1 style="margin:4px 0 14px">@Model.Activity.Name</h1>
+    <div class="orb" style="--s:120px" data-sw-orb></div>
+    <div class="clock" data-sw-clock>00:00</div>
+    <div class="small mute" data-sw-hint>Tocca Inizia quando parti. Il tempo continua anche se blocchi l'iPhone.</div>
+    <div class="row">
+        <button class="btn hot big" type="button" data-sw-start>Inizia</button>
+        <button class="btn big" type="button" data-sw-pause hidden>Pausa</button>
+        <button class="btn hot big" type="button" data-sw-resume hidden>Riprendi</button>
+        <button class="btn tint big" type="button" data-sw-stop hidden>Fine</button>
+    </div>
+    <p class="small" style="color:var(--water);margin-top:14px" data-sw-drink hidden></p>
+</div>
+
+<form method="post" class="card" data-sw-form hidden>
+    <h3>Com'è andata?</h3>
+    <input type="hidden" name="start" data-sw-start-at />
+    <div class="grid2">
+        <div><label>Minuti</label><input name="minutes" type="number" min="1" max="600" required data-sw-minutes /></div>
+        <div><label>Km (se li sai)</label><input name="km" inputmode="decimal" placeholder="es. 6,5" /></div>
+        <div><label>Come ti sei sentito</label><partial name="_Scale" model='("feeling", 5, (int?)null, "male", "benissimo")' /></div>
+    </div>
+    <label>Fatica percepita (1 = passeggiata, 10 = massimo)</label>
+    <partial name="_Scale" model='("rpe", 10, (int?)null, "facile", "massimo")' />
+    <label>Note</label>
+    <textarea name="notes" placeholder="Com'è andata?"></textarea>
+    <div class="row" style="gap:8px">
+        <button class="btn hot" type="submit">Salva e conta nella giornata</button>
+        <button class="btn ghost" type="button" data-sw-discard>Annulla</button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(() => {
+  const root = document.querySelector('[data-sw]');
+  const key = 'neo-sw-' + root.dataset.sw;
+  const $ = s => document.querySelector(s);
+  const hint = $('[data-sw-hint]');
+  const clock = $('[data-sw-clock]'), orb = $('[data-sw-orb]'), drink = $('[data-sw-drink]');
+  const bStart = $('[data-sw-start]'), bPause = $('[data-sw-pause]'), bResume = $('[data-sw-resume]'), bStop = $('[data-sw-stop]');
+  const form = $('[data-sw-form]');
+  // Stato salvato nel telefono: sopravvive a blocco schermo e ricarica della pagina.
+  let st = JSON.parse(localStorage.getItem(key) || 'null') || { startedAt: null, acc: 0, since: null };
+  const save = () => localStorage.setItem(key, JSON.stringify(st));
+  const elapsed = () => st.acc + (st.since ? Date.now() - st.since : 0);
+  const fmt = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
+  let lock = null;
+  const wake = async on => { try { if (on && 'wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); else if (lock) { await lock.release(); lock = null; } } catch {} };
+  const pad = n => String(n).padStart(2, '0');
+  const localIso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+  function render() {
+    const running = !!st.since, started = !!st.startedAt;
+    bStart.hidden = started; bPause.hidden = !running; bResume.hidden = !started || running; bStop.hidden = !started;
+    orb.classList.toggle('beat', running);
+    hint.textContent = !started ? "Tocca Inizia quando parti. Il tempo continua anche se blocchi l'iPhone o cambi pagina."
+      : running ? 'In corso. Puoi bloccare l\'iPhone: quando riapri Neo il tempo è giusto.' : 'In pausa.';
+    const ms = elapsed();
+    clock.textContent = fmt(ms);
+    const min = Math.floor(ms / 60000);
+    if (running && min >= 15) { drink.hidden = false; drink.textContent = `Ricordati di bere: un sorso ogni 15–20 minuti (${Math.floor(min / 15)}° promemoria).`; }
+  }
+  bStart.onclick = () => { st = { startedAt: Date.now(), acc: 0, since: Date.now() }; save(); wake(true); render(); };
+  bPause.onclick = () => { st.acc = elapsed(); st.since = null; save(); wake(false); render(); };
+  bResume.onclick = () => { st.since = Date.now(); save(); wake(true); render(); };
+  bStop.onclick = () => {
+    st.acc = elapsed(); st.since = null; save(); wake(false); render();
+    form.hidden = false;
+    form.querySelector('[data-sw-minutes]').value = Math.max(1, Math.round(st.acc / 60000));
+    form.querySelector('[data-sw-start-at]').value = localIso(new Date(st.startedAt));
+    form.scrollIntoView({ behavior: 'smooth' });
+  };
+  form.addEventListener('submit', () => localStorage.removeItem(key));
+  $('[data-sw-discard]').onclick = () => { if (confirm('Annullo questa attività senza salvarla?')) { localStorage.removeItem(key); location.href = '/attivita'; } };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && st.since) wake(true); });
+  setInterval(render, 250); render();
+  if (st.since) wake(true);
+})();
+</script>
+}

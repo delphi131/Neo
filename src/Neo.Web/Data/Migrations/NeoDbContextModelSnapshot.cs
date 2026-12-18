@@ -46,6 +46,9 @@ namespace Neo.Web.Data.Migrations
                     b.Property<int>("HeightCm")
                         .HasColumnType("int");
 
+                    b.Property<int>("MenuVersion")
+                        .HasColumnType("int");
+
                     b.Property<int>("NotifyLeadMin")
                         .HasColumnType("int");
 
@@ -115,6 +118,13 @@ namespace Neo.Web.Data.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("int");
 
+                    b.Property<string>("OriginalFood")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<int?>("OriginalGrams")
+                        .HasColumnType("int");
+
                     b.Property<int>("PlanItemId")
                         .HasColumnType("int");
 
@@ -176,11 +186,18 @@ namespace Neo.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ActiveKcal")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ActualDurationSec")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("DistanceKm")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("decimal(9,2)");
 
                     b.Property<int?>("Energy")
                         .HasColumnType("int");
@@ -319,6 +336,9 @@ namespace Neo.Web.Data.Migrations
                     b.Property<string>("Instructions")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IsExtra")
+                        .HasColumnType("bit");
 
                     b.Property<int>("Kcal")
                         .HasColumnType("int");

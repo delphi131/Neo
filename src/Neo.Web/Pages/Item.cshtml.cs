@@ -6,7 +6,7 @@ using Neo.Web.Services;
 
 namespace Neo.Web.Pages;
 
-public class ItemModel(PlanService plan, NeoDbContext db) : PageModel
+public class ItemModel(PlanService plan, NeoDbContext db, ExtraService extras) : PageModel
 {
     public PlanItem Item { get; set; } = null!;
 
@@ -27,5 +27,28 @@ public class ItemModel(PlanService plan, NeoDbContext db) : PageModel
             notes, Ui.ParseDecimal(weight), energy, sleep, hunger, pain));
         await db.SaveChangesAsync();
         return Redirect($"/resoconto/voce/{id}");
+    }
+
+    public async Task<IActionResult> OnPostSwapAsync(int id, int portionId, string food, int grams, bool future)
+    {
+        var n = await plan.SwapFoodAsync(portionId, food, grams, future);
+        TempData["Msg"] = n > 1 ? $"Fatto: cambiato qui e in altri {n - 1} pasti dei prossimi giorni." : n == 1 ? "Alimento cambiato." : "Alimento non trovato.";
+        return Redirect($"/voce/{id}");
+    }
+
+    public async Task<IActionResult> OnPostRestoreAsync(int id, int portionId)
+    {
+        await plan.RestoreFoodAsync(portionId);
+        TempData["Msg"] = "Rimesso l'alimento del piano.";
+        return Redirect($"/voce/{id}");
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(int id)
+    {
+        var item = await plan.GetItemAsync(id);
+        if (item == null) return NotFound();
+        var date = item.PlanDay!.Date;
+        await extras.DeleteExtraAsync(id);
+        return Redirect($"/giorno/{Ui.Url(date)}");
     }
 }

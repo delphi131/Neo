@@ -24,7 +24,8 @@ public class HealthIngestTests : IDisposable
         _db.PlanDays.AddRange(PlanGenerator.Generate(new DateOnly(2026, 12, 14), new DateOnly(2026, 12, 20), Race));
         _db.SaveChanges();
         var clock = new Clock(new ConfigurationBuilder().Build());
-        _svc = new HealthIngestService(_db, clock, NullLogger<HealthIngestService>.Instance);
+        var plan = new PlanService(_db, clock, new ConfigurationBuilder().Build());
+        _svc = new HealthIngestService(_db, clock, new ExtraService(_db, plan, clock), NullLogger<HealthIngestService>.Instance);
     }
 
     public void Dispose() { _db.Dispose(); _conn.Dispose(); }

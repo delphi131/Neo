@@ -1,4 +1,4 @@
-<#
+﻿<#
   Neo · configurazione di IIS e SQL Server su Windows Server / Windows 10-11.
   Esegui in PowerShell come Amministratore, dalla cartella che contiene la build pubblicata:
 

@@ -59,10 +59,50 @@ L'iPhone deve raggiungere Neo anche fuori casa per mandare i dati del Watch:
 
 Poi apri la pagina **Watch** di Neo: trovi indirizzo, chiave e i passaggi per i Comandi rapidi o Health Auto Export.
 
-## Aggiornare
+## Aggiornare da GitHub con lo script
 
-`dotnet publish` di nuovo, poi copia i file nel sito. Per evitare file bloccati, metti prima nella cartella del sito
-un file `app_offline.htm` e cancellalo dopo la copia. Le migrazioni del database partono da sole al riavvio.
+`deploy/publish.ps1` fa tutto da solo: scarica le novità da GitHub nella cartella del server, esegue i test,
+compila, fa il backup del sito, copia la nuova versione nella cartella IIS e controlla che il sito risponda.
+Se la nuova versione non parte, rimette da sola quella precedente.
+
+**Prima volta**
+
+1. Installa sul server **Git per Windows** e il **.NET 10 SDK** (oltre al Hosting Bundle).
+2. Se il repository è privato, crea un token su GitHub → Settings → Developer settings → *Fine-grained tokens*,
+   con accesso solo a `delphi131/Neo` e permesso *Contents: Read-only*. Salvalo in `C:\neo\github-token.txt`
+   (il file è letto solo dallo script e non finisce nella configurazione di git).
+3. Copia `deploy\publish.ps1` e `deploy\publish.cmd` in `C:\neo`. Se i tuoi percorsi sono diversi, cambia i valori
+   in cima a `publish.ps1` (`Branch`, `SitePath`, `SiteName`, `AppPool`).
+
+**Ogni aggiornamento**
+
+- Doppio clic su `C:\neo\publish.cmd` (chiede i permessi di amministratore), oppure in PowerShell da amministratore:
+
+```powershell
+C:\neo\publish.ps1            # pubblica solo se ci sono commit nuovi
+C:\neo\publish.ps1 -Force     # ripubblica comunque
+C:\neo\publish.ps1 -Rollback  # torna alla versione precedente
+```
+
+**Aggiornamento automatico**
+
+```powershell
+C:\neo\publish.ps1 -InstallTask -EveryMinutes 30
+```
+
+Crea l'attività pianificata *Neo - aggiornamento*: ogni 30 minuti controlla GitHub e pubblica solo se trova commit nuovi.
+
+**Cartelle usate**
+
+| Cartella | Contenuto |
+|---|---|
+| `C:\neo\source` | copia del repository (viene riallineata a GitHub, non modificarla a mano) |
+| `C:\neo\build` | ultime compilazioni |
+| `C:\neo\backup` | ultimi 5 backup del sito |
+| `C:\neo\logs` | log di ogni pubblicazione |
+
+Nel sito non vengono mai toccati `appsettings.Production.json`, `App_Data` (chiavi del login) e `logs`.
+Il file `version.txt` nel sito dice quale commit è online.
 
 ## Problemi comuni
 

@@ -29,7 +29,7 @@
 [CmdletBinding()]
 param(
     [string]$RepoUrl      = "https://github.com/delphi131/Neo.git",
-    [string]$Branch       = "claude/project-thread-l0zj5v",
+    [string]$Branch       = "main",
     [string]$SourcePath   = "C:\neo-src",             # copia del repository allineata a GitHub
     [string]$SitePath     = "C:\iss-Site\neo",        # cartella del sito IIS
     [string]$Root         = "C:\neo-publish",         # build, backup e log delle pubblicazioni

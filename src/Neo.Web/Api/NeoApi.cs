@@ -7,11 +7,36 @@ namespace Neo.Web.Api;
 public record ReportInput(ItemStatus Status, int? Rpe, int? Feeling, int? ActualDurationSec, int? StepsCompleted, int? StepsTotal,
     string? StepLog, string? Notes, decimal? WeightKg, int? Energy, int? Sleep, int? Hunger, int? Pain);
 
+public record PushKeysInput(string? P256dh, string? Auth);
+public record PushSubscriptionInput(string? Endpoint, PushKeysInput? Keys);
+
 public static class NeoApi
 {
     public static void MapNeoApi(this WebApplication app)
     {
         var api = app.MapGroup("/api").RequireAuthorization();
+
+        // Notifiche push: chiave pubblica, iscrizione del dispositivo, prova.
+        api.MapGet("/notifiche/chiave", async (PushService push) => Results.Ok(new { publicKey = (await push.GetKeysAsync()).Public }));
+        api.MapPost("/notifiche/iscrivi", async (PushSubscriptionInput input, HttpContext http, PushService push) =>
+        {
+            if (string.IsNullOrWhiteSpace(input.Endpoint) || !input.Endpoint.StartsWith("https://")
+                || string.IsNullOrWhiteSpace(input.Keys?.P256dh) || string.IsNullOrWhiteSpace(input.Keys?.Auth))
+                return Results.BadRequest();
+            var origin = $"{http.Request.Scheme}://{http.Request.Host}";
+            await push.SubscribeAsync(input.Endpoint, input.Keys.P256dh, input.Keys.Auth, origin, http.Request.Headers.UserAgent);
+            return Results.Ok(new { ok = true });
+        });
+        api.MapPost("/notifiche/disiscrivi", async (PushSubscriptionInput input, PushService push) =>
+        {
+            await push.UnsubscribeAsync(input.Endpoint ?? "");
+            return Results.Ok(new { ok = true });
+        });
+        api.MapPost("/notifiche/prova", async (PushService push) =>
+        {
+            var n = await push.SendAsync(new PushMessage("Neo", "Le notifiche funzionano. Ti avviso a ogni cambio di attività.", "/giorno", "prova"));
+            return Results.Ok(new { sent = n });
+        });
 
         // Salva il resoconto di una voce (usato dall'allenamento guidato).
         api.MapPost("/voci/{id:int}/resoconto", async (int id, ReportInput input, NeoDbContext db) =>

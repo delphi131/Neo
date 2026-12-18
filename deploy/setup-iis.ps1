@@ -22,12 +22,16 @@ if (-not (Test-Path "IIS:\AppPools\$SiteName")) { New-WebAppPool -Name $SiteName
 Set-ItemProperty "IIS:\AppPools\$SiteName" -Name managedRuntimeVersion -Value ""
 Set-ItemProperty "IIS:\AppPools\$SiteName" -Name processModel.loadUserProfile -Value $true
 Set-ItemProperty "IIS:\AppPools\$SiteName" -Name startMode -Value "AlwaysRunning"
+# Neo resta sempre acceso: serve per mandare le notifiche anche quando nessuno apre il sito.
+Set-ItemProperty "IIS:\AppPools\$SiteName" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
 
 # 2. Sito
 if (-not (Test-Path $SitePath)) { New-Item -ItemType Directory -Path $SitePath | Out-Null }
 if (-not (Get-Website -Name $SiteName -ErrorAction SilentlyContinue)) {
     New-Website -Name $SiteName -PhysicalPath $SitePath -ApplicationPool $SiteName -Port $Port -HostHeader $HostName | Out-Null
 }
+# Avvia Neo insieme a IIS (serve la funzionalità "Inizializzazione applicazione" di IIS).
+Set-ItemProperty "IIS:\Sites\$SiteName" -Name applicationDefaults.preloadEnabled -Value $true
 
 # 3. Permessi: cartella App_Data (chiavi dei cookie) e logs scrivibili dal pool
 foreach ($d in @("App_Data", "logs")) {

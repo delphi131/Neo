@@ -308,3 +308,6 @@ pre{background:rgba(0,0,0,.3)}
 .pl-ctl{background:linear-gradient(to top,var(--bg) 75%,rgba(9,8,26,0))!important;padding-top:24px}
 .pl-stage .orb{opacity:.42}
 .wave{margin-top:-4px}
+
+/* Gli elementi nascosti restano nascosti anche se hanno la classe .btn */
+[hidden] { display: none !important; }

@@ -37,6 +37,9 @@ builder.Services.AddSingleton<AuthService>();
 builder.Services.AddScoped<PlanService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<HealthIngestService>();
+builder.Services.AddScoped<PushService>();
+builder.Services.AddSingleton<PushScheduler>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PushScheduler>());
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>

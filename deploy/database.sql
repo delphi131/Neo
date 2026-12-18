@@ -303,3 +303,82 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218125211_Notifiche'
+)
+BEGIN
+    ALTER TABLE [Settings] ADD [NotifyLeadMin] int NOT NULL DEFAULT 0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218125211_Notifiche'
+)
+BEGIN
+    ALTER TABLE [Settings] ADD [VapidPrivateKey] nvarchar(400) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218125211_Notifiche'
+)
+BEGIN
+    ALTER TABLE [Settings] ADD [VapidPublicKey] nvarchar(400) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218125211_Notifiche'
+)
+BEGIN
+    ALTER TABLE [PlanItems] ADD [NotifiedAtUtc] datetime2 NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218125211_Notifiche'
+)
+BEGIN
+    CREATE TABLE [PushDevices] (
+        [Id] int NOT NULL IDENTITY,
+        [Endpoint] nvarchar(800) NOT NULL,
+        [P256dh] nvarchar(400) NOT NULL,
+        [Auth] nvarchar(400) NOT NULL,
+        [Origin] nvarchar(400) NOT NULL,
+        [UserAgent] nvarchar(400) NULL,
+        [CreatedUtc] datetime2 NOT NULL,
+        [LastSentUtc] datetime2 NULL,
+        CONSTRAINT [PK_PushDevices] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218125211_Notifiche'
+)
+BEGIN
+    CREATE INDEX [IX_PlanItems_NotifiedAtUtc] ON [PlanItems] ([NotifiedAtUtc]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218125211_Notifiche'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_PushDevices_Endpoint] ON [PushDevices] ([Endpoint]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218125211_Notifiche'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261218125211_Notifiche', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

@@ -13,6 +13,7 @@ public class NeoDbContext(DbContextOptions<NeoDbContext> options) : DbContext(op
     public DbSet<WatchWorkout> WatchWorkouts => Set<WatchWorkout>();
     public DbSet<HealthSample> HealthSamples => Set<HealthSample>();
     public DbSet<AppSettings> Settings => Set<AppSettings>();
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -48,6 +49,12 @@ public class NeoDbContext(DbContextOptions<NeoDbContext> options) : DbContext(op
             e.HasIndex(x => x.StartUtc);
             e.HasIndex(x => x.ExternalId);
         });
+        m.Entity<PushDevice>(e =>
+        {
+            e.Property(x => x.Endpoint).HasMaxLength(800);   // resta sotto il limite di 1700 byte degli indici SQL Server
+            e.HasIndex(x => x.Endpoint).IsUnique();
+        });
+        m.Entity<PlanItem>().HasIndex(x => x.NotifiedAtUtc);
         m.Entity<HealthSample>(e =>
         {
             e.HasIndex(x => new { x.Metric, x.StartUtc });

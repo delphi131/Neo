@@ -27,6 +27,27 @@
     <p><button class="btn hot" type="submit">Salva</button></p>
 </form>
 
+<section class="card" id="notifiche">
+    <h3>Notifiche sull'iPhone</h3>
+    <p class="small mute">Neo ti manda una notifica a ogni cambio di attività: pasti, acqua, allenamenti e controlli. Su iPhone funzionano solo con Neo installata sulla schermata Home (iOS 16.4 o successivo).</p>
+    <p class="small" data-push-state>Controllo lo stato…</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn hot" type="button" data-push-on hidden>Attiva le notifiche</button>
+        <button class="btn" type="button" data-push-test hidden>Manda una prova</button>
+        <button class="btn ghost" type="button" data-push-off hidden>Disattiva su questo dispositivo</button>
+    </div>
+    <form method="post" asp-page-handler="Notify" class="row" style="margin-top:12px;gap:8px">
+        <label for="lead" style="margin:0">Avvisami</label>
+        <select id="lead" name="lead" style="max-width:200px" onchange="this.form.submit()">
+            @foreach (var m in new[] { 0, 5, 10, 15 })
+            {
+                <option value="@m" selected="@(s.NotifyLeadMin == m)">@(m == 0 ? "all'orario esatto" : $"{m} minuti prima")</option>
+            }
+        </select>
+    </form>
+    <p class="small mute" style="margin-top:8px">Dispositivi iscritti: @Model.Devices</p>
+</section>
+
 <form method="post" asp-page-handler="Regenerate" class="card">
     <h3>Rigenera il piano</h3>
     <p class="small mute">Ricrea pasti, allenamenti e acqua dal giorno scelto in poi. Le giornate dove hai già registrato qualcosa non vengono toccate.</p>
@@ -44,3 +65,4 @@
 
 <form method="post" asp-page="/Account/Login" asp-page-handler="Logout"><button class="btn ghost" type="submit">Esci</button></form>
 <p class="small mute" style="margin-top:20px">Sull'iPhone: apri Neo in Safari, tocca Condividi → "Aggiungi alla schermata Home" per usarla come un'app.</p>
+@section Scripts { <script src="~/js/push.js" asp-append-version="true"></script> }

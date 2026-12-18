@@ -47,6 +47,8 @@ public class PlanItem
     public decimal Fat { get; set; }
     public ItemStatus Status { get; set; }
     public DateTime? CompletedAtUtc { get; set; }
+    /// <summary>Quando è partita la notifica push di inizio attività (null = non ancora inviata).</summary>
+    public DateTime? NotifiedAtUtc { get; set; }
     public List<FoodPortion> Foods { get; set; } = new();
     public List<WorkoutStep> Steps { get; set; } = new();
     public ItemReport? Report { get; set; }
@@ -166,4 +168,23 @@ public class AppSettings
     public DateOnly PlanStart { get; set; }
     public DateOnly RaceDate { get; set; }
     public string RaceName { get; set; } = "Maratona di Roma";
+    /// <summary>Chiavi VAPID per le notifiche push, generate da Neo al primo avvio.</summary>
+    public string? VapidPublicKey { get; set; }
+    public string? VapidPrivateKey { get; set; }
+    /// <summary>Minuti di anticipo della notifica rispetto all'orario dell'attività.</summary>
+    public int NotifyLeadMin { get; set; }
+}
+
+/// <summary>Un dispositivo (iPhone, Mac...) iscritto alle notifiche push.</summary>
+public class PushDevice
+{
+    public int Id { get; set; }
+    public string Endpoint { get; set; } = "";
+    public string P256dh { get; set; } = "";
+    public string Auth { get; set; } = "";
+    /// <summary>Indirizzo del sito da cui si è iscritto (serve come "subject" VAPID).</summary>
+    public string Origin { get; set; } = "";
+    public string? UserAgent { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime? LastSentUtc { get; set; }
 }

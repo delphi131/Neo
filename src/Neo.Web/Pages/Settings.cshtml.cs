@@ -10,6 +10,14 @@ public class SettingsModel(PlanService plan, NeoDbContext db, AuthService auth, 
     public AppSettings S { get; set; } = null!;
     public string? Message { get; set; }
     public DateOnly Today => clock.Today;
+    public int Devices { get; set; }
+
+    public override async Task OnPageHandlerExecutionAsync(Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutingContext context,
+        Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutionDelegate next)
+    {
+        Devices = db.PushDevices.Count();
+        await next();
+    }
 
     public async Task OnGetAsync(bool benvenuto = false)
     {
@@ -43,6 +51,15 @@ public class SettingsModel(PlanService plan, NeoDbContext db, AuthService auth, 
         S = await plan.GetSettingsAsync();
         var n = await plan.RegenerateAsync(from);
         Message = $"Piano rigenerato: {n} giornate dal {Ui.Short(from)}.";
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostNotifyAsync(int lead)
+    {
+        S = await plan.GetSettingsAsync();
+        S.NotifyLeadMin = Math.Clamp(lead, 0, 30);
+        await db.SaveChangesAsync();
+        Message = S.NotifyLeadMin == 0 ? "Notifiche all'orario esatto di ogni attività." : $"Notifiche {S.NotifyLeadMin} minuti prima di ogni attività.";
         return Page();
     }
 

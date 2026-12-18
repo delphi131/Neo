@@ -12,7 +12,7 @@ public class Clock(IConfiguration config)
     }
 
     public TimeZoneInfo Zone => _tz;
-    public DateTime Now => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, _tz);
+    public virtual DateTime Now => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, _tz);
     public DateOnly Today => DateOnly.FromDateTime(Now);
     public DateTime ToLocal(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), _tz);
     public DateTime ToUtc(DateOnly d, TimeOnly t) => TimeZoneInfo.ConvertTimeToUtc(d.ToDateTime(t), _tz);

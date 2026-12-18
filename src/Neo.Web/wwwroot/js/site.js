@@ -30,3 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sessionStorage.setItem('neo-scrolled-' + location.pathname, '1');
   }
 });
+// Service worker: serve per installare Neo come app e ricevere le notifiche.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
+}

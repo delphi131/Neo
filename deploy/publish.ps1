@@ -24,20 +24,21 @@
   Esegui in PowerShell come Amministratore. Funziona con Windows PowerShell 5.1 e PowerShell 7.
   Serve: Git per Windows, .NET 10 SDK, IIS con .NET 10 Hosting Bundle.
   Repository privato: crea un token GitHub (fine-grained, solo lettura "Contents" su delphi131/Neo)
-  e salvalo in C:\neo\github-token.txt oppure nella variabile d'ambiente NEO_GITHUB_TOKEN.
+  e salvalo in C:\neo-publish\github-token.txt oppure nella variabile d'ambiente NEO_GITHUB_TOKEN.
 #>
 [CmdletBinding()]
 param(
     [string]$RepoUrl      = "https://github.com/delphi131/Neo.git",
     [string]$Branch       = "claude/project-thread-l0zj5v",
-    [string]$Root         = "C:\neo",                 # cartella di lavoro: sorgenti, build, backup, log
-    [string]$SitePath     = "C:\inetpub\neo",         # cartella del sito IIS
+    [string]$SourcePath   = "C:\neo-src",             # copia del repository allineata a GitHub
+    [string]$SitePath     = "C:\iss-Site\neo",        # cartella del sito IIS
+    [string]$Root         = "C:\neo-publish",         # build, backup e log delle pubblicazioni
     [string]$SiteName     = "Neo",
     [string]$AppPool      = "Neo",
     [string]$Project      = "src\Neo.Web\Neo.Web.csproj",
     [string]$HealthUrl    = "",                       # vuoto = ricavato dal binding del sito, pagina /accesso
     [int]$KeepBackups     = 5,
-    [string]$TokenFile    = "C:\neo\github-token.txt",
+    [string]$TokenFile    = "C:\neo-publish\github-token.txt",
     [switch]$Force,
     [switch]$SkipTests,
     [switch]$Rollback,
@@ -46,7 +47,6 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$SourcePath = Join-Path $Root "source"
 $BuildRoot  = Join-Path $Root "build"
 $BackupRoot = Join-Path $Root "backup"
 $LogRoot    = Join-Path $Root "logs"
@@ -67,7 +67,8 @@ function Assert-Admin {
 }
 
 function Invoke-Git {
-    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$GitArgs)
+    # Funzione semplice (senza param) così argomenti come -e o -B arrivano a git così come sono.
+    $GitArgs = @($args)
     $token = $env:NEO_GITHUB_TOKEN
     if (-not $token -and (Test-Path $TokenFile)) { $token = (Get-Content $TokenFile -Raw).Trim() }
     $all = @("-c", "safe.directory=*")   # l'attività pianificata gira come SYSTEM: evita l'errore "dubious ownership"
@@ -153,7 +154,7 @@ Assert-Admin
 if ($InstallTask) {
     Step "Creo l'attività pianificata 'Neo - aggiornamento' ogni $EveryMinutes minuti"
     $script = $MyInvocation.MyCommand.Path
-    $argLine = "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Branch `"$Branch`" -Root `"$Root`" -SitePath `"$SitePath`" -SiteName `"$SiteName`" -AppPool `"$AppPool`""
+    $argLine = "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Branch `"$Branch`" -SourcePath `"$SourcePath`" -Root `"$Root`" -SitePath `"$SitePath`" -SiteName `"$SiteName`" -AppPool `"$AppPool`""
     $action  = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argLine
     $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $EveryMinutes)
     Register-ScheduledTask -TaskName "Neo - aggiornamento" -Action $action -Trigger $trigger -User "SYSTEM" -RunLevel Highest -Force | Out-Null
@@ -176,14 +177,24 @@ if (-not $env:DOTNET_CLI_HOME) { $env:DOTNET_CLI_HOME = Join-Path $Root "dotnet-
 foreach ($cmd in @("git", "dotnet")) { if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { Fail "$cmd non è installato o non è nel PATH." } }
 
 Step "Allineo $SourcePath al ramo $Branch di GitHub"
-if (-not (Test-Path (Join-Path $SourcePath ".git"))) {
+$isEmpty = (-not (Test-Path $SourcePath)) -or (-not (Get-ChildItem $SourcePath -Force | Select-Object -First 1))
+if ($isEmpty) {
     Invoke-Git clone --branch $Branch $RepoUrl $SourcePath
     $changed = $true
 } else {
     Push-Location $SourcePath
-    $before = "$(Invoke-Git rev-parse HEAD)".Trim()
+    if (-not (Test-Path (Join-Path $SourcePath ".git"))) {
+        # Cartella già esistente ma non ancora collegata a GitHub: la collego e la allineo.
+        Invoke-Git init
+        Invoke-Git remote add origin $RepoUrl
+        $before = ""
+    } else {
+        Invoke-Git remote set-url origin $RepoUrl
+        $before = "$(Invoke-Git rev-parse HEAD)".Trim()
+    }
     Invoke-Git fetch origin $Branch
     # La copia sul server è solo uno specchio di GitHub: eventuali modifiche locali vengono scartate.
+    Invoke-Git checkout -B $Branch "origin/$Branch" --force
     Invoke-Git reset --hard "origin/$Branch"
     Invoke-Git clean -fdx -e "*.user"
     $after = "$(Invoke-Git rev-parse HEAD)".Trim()

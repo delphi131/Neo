@@ -2,12 +2,12 @@
   Neo · configurazione di IIS e SQL Server su Windows Server / Windows 10-11.
   Esegui in PowerShell come Amministratore, dalla cartella che contiene la build pubblicata:
 
-    .\setup-iis.ps1 -SitePath "C:\inetpub\neo" -HostName "neo.miodominio.it" -SqlServer "localhost"
+    .\setup-iis.ps1 -SitePath "C:\iss-Site\neo" -HostName "neo.miodominio.it" -SqlServer "localhost"
 
   Prerequisiti: IIS attivo, ".NET 10 Hosting Bundle" installato, SQL Server raggiungibile.
 #>
 param(
-    [string]$SitePath = "C:\inetpub\neo",
+    [string]$SitePath = "C:\iss-Site\neo",
     [string]$SiteName = "Neo",
     [string]$HostName = "",
     [int]$Port = 80,

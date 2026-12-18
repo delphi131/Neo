@@ -3,21 +3,17 @@
 @{
     ViewData["Title"] = Model.IsToday ? "Oggi" : Ui.Date(Model.Date);
     var s = Model.Summary;
-    string Ring(double r, double pct, string color)
-    {
-        var c = 2 * Math.PI * r; var off = c * (1 - Math.Clamp(pct, 0, 1));
-        var inv = System.Globalization.CultureInfo.InvariantCulture;
-        return $"<circle cx='66' cy='66' r='{r.ToString(inv)}' stroke='{color}' stroke-opacity='.18' stroke-width='14'/>" +
-               $"<circle cx='66' cy='66' r='{r.ToString(inv)}' stroke='{color}' stroke-width='14' stroke-dasharray='{c.ToString("0.0", inv)}' stroke-dashoffset='{off.ToString("0.0", inv)}' transform='rotate(-90 66 66)'/>";
-    }
 }
 <div class="daynav">
     <a href="/giorno/@Ui.Url(Model.Date.AddDays(-1))">‹ @Ui.Short(Model.Date.AddDays(-1))</a>
     @if (!Model.IsToday) { <a href="/giorno">Oggi</a> }
     <a href="/giorno/@Ui.Url(Model.Date.AddDays(1))">@Ui.Short(Model.Date.AddDays(1)) ›</a>
 </div>
-<div class="eyebrow">@(Model.IsToday ? "Oggi" : Model.Date.ToString("dddd", Ui.It))@(Model.Day != null ? $" · settimana {Model.Day.WeekNumber} di 13 · {Model.Day.Phase}" : "")</div>
-<h1>@(Model.IsToday ? Model.Date.ToString("d MMMM", Ui.It) : Ui.Date(Model.Date))</h1>
+<div class="greet">
+    <div class="eyebrow">@(Model.IsToday ? $"{Model.Greeting}, {Model.Settings.DisplayName}" : Ui.Date(Model.Date))@(Model.Day != null ? $" · settimana {Model.Day.WeekNumber} di 13" : "")</div>
+    @if (Model.IsToday) { <h1>Ecco il tuo piano di <em>oggi</em></h1> }
+    else { <h1>Il piano di <em>@Model.Date.ToString("dddd", Ui.It)</em></h1> }
+</div>
 
 @if (Model.Day == null)
 {
@@ -26,34 +22,48 @@
 else
 {
     var daysToRace = Model.Settings.RaceDate.DayNumber - Model.Date.DayNumber;
-    <section class="hero">
-        <svg class="rings" viewBox="0 0 132 132" aria-hidden="true">
-            @Html.Raw(Ring(58, s!.Score / 100.0, "var(--accent)"))
-            @Html.Raw(Ring(41, s.KcalPlanned == 0 ? 0 : (double)s.KcalEaten / s.KcalPlanned, "var(--meal)"))
-            @Html.Raw(Ring(24, (double)s.WaterMl / Math.Max(1, s.WaterTarget), "var(--water)"))
-        </svg>
-        <div class="legendr">
-            <div class="c1"><b>@s.Score%</b><span>Completato · @s.WorkoutsDone/@s.WorkoutsTotal allenamenti</span></div>
-            <div class="c2"><b>@s.KcalEaten <small>/ @s.KcalPlanned kcal</small></b><span>Mangiato</span></div>
-            <div class="c3"><b><span data-water-total>@Ui.L(s.WaterMl)</span> <small>/ @Ui.L(s.WaterTarget) L</small></b><span>Acqua</span></div>
+    var n = Model.Next;
+    <section class="home">
+        <div class="tile main">
+            <div class="orb" style="--s:78px"></div>
+            <div>
+                <div class="k">@(n == null ? "Giornata completata" : (n.Id == Model.NowItemId ? "Adesso" : "Prossima attività") + " · " + n.Time.ToString("HH:mm"))</div>
+                <b>@(n?.Title ?? "Tutto fatto, ottimo lavoro")</b>
+                @if (n?.Subtitle != null) { <div class="k">@n.Subtitle</div> }
+            </div>
+            @if (n != null)
+            {
+                <a class="btn hot" href="@(n.Type == ItemType.Workout && n.Status == ItemStatus.Pending ? $"/allenamento/{n.Id}" : $"/voce/{n.Id}")">@(n.Type == ItemType.Workout ? "Inizia" : "Apri")</a>
+            }
+            else { <a class="btn hot" href="/resoconto/giorno/@Ui.Url(Model.Date)">Resoconto</a> }
+        </div>
+        <a class="tile" href="/resoconto/giorno/@Ui.Url(Model.Date)">
+            <div class="tico" style="color:var(--meal)"><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M7 3v5M11 3v5M9 3v5M16 21V3c2 1 3 4 3 7h-3"/></svg></div>
+            <div class="v">@s!.KcalEaten <small>/ @s.KcalPlanned</small></div>
+            <div class="k">kcal mangiate</div>
+            <div class="bar"><i style="width:@(s.KcalPlanned == 0 ? 0 : Math.Min(100, 100 * s.KcalEaten / s.KcalPlanned))%"></i></div>
+        </a>
+        <div class="tile">
+            <div class="tico" style="color:var(--water)"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></div>
+            <div class="v"><span data-water-total>@Ui.L(s.WaterMl)</span> <small>/ @Ui.L(s.WaterTarget) L</small></div>
+            <div class="bar water"><i data-water-bar style="width:@Math.Min(100, 100 * s.WaterMl / Math.Max(1, s.WaterTarget))%"></i></div>
+            <div class="row" style="gap:6px;margin-top:4px">
+                <button class="btn sm blue" data-water="200" data-date="@Ui.Url(Model.Date)">+200</button>
+                <button class="btn sm blue" data-water="500" data-date="@Ui.Url(Model.Date)">+500</button>
+                <button class="btn sm ghost" data-water="-1" data-date="@Ui.Url(Model.Date)" title="Annulla l'ultimo" style="padding:7px 4px">↶</button>
+            </div>
+        </div>
+        <div class="tile full">
+            <div class="tico" style="color:var(--accent2)"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+            <div style="flex:1">
+                <div class="v">@s.Score% <small>completato · @s.WorkoutsDone/@s.WorkoutsTotal allenamenti</small></div>
+                <div class="bar"><i style="width:@s.Score%"></i></div>
+            </div>
         </div>
     </section>
-    <p class="note">@Model.Day.Notes@(daysToRace > 0 ? $" Mancano {daysToRace} giorni alla {Model.Settings.RaceName}." : "")</p>
+    <p class="note" style="margin-top:12px">@Model.Day.Phase. @Model.Day.Notes@(daysToRace > 0 ? $" Mancano {daysToRace} giorni alla {Model.Settings.RaceName}." : "")</p>
 
-    <div class="water-box">
-        <div style="flex:1;min-width:150px">
-            <div class="eyebrow">Acqua bevuta</div>
-            <span class="glass"><span data-water-total>@Ui.L(s.WaterMl)</span> L</span> <span class="mute">di @Ui.L(s.WaterTarget) L</span>
-            <div class="bar water"><i data-water-bar style="width:@Math.Min(100, 100 * s.WaterMl / Math.Max(1, s.WaterTarget))%"></i></div>
-        </div>
-        <div class="row">
-            <button class="btn sm blue" data-water="200" data-date="@Ui.Url(Model.Date)">+200 ml</button>
-            <button class="btn sm blue" data-water="500" data-date="@Ui.Url(Model.Date)">+500 ml</button>
-            <button class="btn sm ghost" data-water="-1" data-date="@Ui.Url(Model.Date)" title="Annulla l'ultimo">Annulla</button>
-        </div>
-    </div>
-
-    <div class="section-title">La tua giornata</div>
+<div class="section-title"><span>La tua giornata</span><a href="/calendario">Calendario</a></div>
     <ul class="tl">
         @foreach (var i in Model.Day.Items.OrderBy(x => x.Order))
         {
@@ -105,5 +115,5 @@ else
             </li>
         }
     </ul>
-    <p style="margin:18px 0"><a class="btn big" href="/resoconto/giorno/@Ui.Url(Model.Date)">Resoconto della giornata</a></p>
+    <p style="margin:18px 0"><a class="btn big tint" href="/resoconto/giorno/@Ui.Url(Model.Date)">Resoconto della giornata</a></p>
 }

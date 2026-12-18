@@ -3,8 +3,8 @@
   "short_name": "Neo",
   "start_url": "/giorno",
   "display": "standalone",
-  "background_color": "#f2f1ee",
-  "theme_color": "#f2f1ee",
+  "background_color": "#09081a",
+  "theme_color": "#09081a",
   "lang": "it",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

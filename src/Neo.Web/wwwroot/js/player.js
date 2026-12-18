@@ -59,6 +59,9 @@
     const n = steps[st.idx + 1];
     $('pl-next').textContent = n ? `Dopo: ${n.name}${n.sec ? ' · ' + fmt(n.sec) : n.reps ? ' · ' + n.reps : ''}${n.level ? ' · liv. ' + n.level : ''}` : 'Ultima fase!';
     const spm = s.spm ? parseInt(s.spm) : 22;
+    $('pl').classList.toggle('running', st.mode === 'run' || st.mode === 'get');
+    $('pl-orb').style.setProperty('--beat', (s.key === 'row' ? 60 / spm : s.key === 'run' ? 0.7 : 4) + 's');
+    $('pl-orb').style.animationPlayState = st.mode === 'run' ? 'running' : 'paused';
     if (st.mode === 'run' || st.mode === 'get') NeoFig.animate($('pl-fig'), s.fig, spm); else { NeoFig.stop($('pl-fig')); $('pl-fig').innerHTML = NeoFig.svg(s.fig); }
     $('pl-prev').disabled = st.idx === 0;
     tick();

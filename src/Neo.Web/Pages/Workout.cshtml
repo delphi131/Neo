@@ -16,7 +16,7 @@
         <div class="spread"><span class="small mute" id="pl-round"></span><span class="small mute" id="pl-zone"></span></div>
         <div class="pl-name" id="pl-name"></div>
         <div class="pl-meta" id="pl-meta"></div>
-        <div class="pl-fig fig" id="pl-fig"></div>
+        <div class="pl-stage"><div class="orb beat" id="pl-orb"></div><div class="pl-fig fig" id="pl-fig"></div></div>
         <div class="pl-clock" id="pl-clock"></div>
         <div class="pl-reps" id="pl-reps"></div>
         <div id="pl-instr"></div>
@@ -25,6 +25,7 @@
         <div class="pl-next" id="pl-next"></div>
     </div>
 
+    <div class="wave" aria-hidden="true">@for (int k = 0; k < 28; k++) { <i style="animation-delay:-@(((k * 37 % 100) / 100.0).ToString(System.Globalization.CultureInfo.InvariantCulture))s"></i> }</div>
     <div class="pl-ctl" id="pl-ctl">
         <button class="btn" id="pl-prev">Indietro</button>
         <button class="btn" id="pl-main">Inizia</button>
@@ -33,7 +34,7 @@
 </div>
 
 <div id="pl-end" hidden>
-    <div class="eyebrow">@Model.Item.Title</div><h1>Allenamento finito</h1>
+    <div class="eyebrow">@Model.Item.Title</div><div class="orb" style="--s:110px;margin:10px auto 14px"></div><h1>Allenamento <em>finito</em></h1>
     <div class="kpis">
         <div class="kpi"><b id="end-time"></b><span>tempo totale</span></div>
         <div class="kpi"><b id="end-steps"></b><span>fasi completate</span></div>

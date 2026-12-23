@@ -3,77 +3,164 @@
 @{
     ViewData["Title"] = "Traduttore";
     ViewData["BodyClass"] = "translator";
+    string Flag(string p) => Model.Has(p) ? "1" : "";
+    string State(string p) => Model.Has(p) ? "Collegato" : "Da collegare";
 }
 <link rel="stylesheet" href="~/traduttore/traduttore.css" asp-append-version="true" />
 
-<header class="tr-head">
-    <a class="back" href="/giorno">Neo</a>
-    <h1>Traduttore <em>call</em></h1>
-</header>
-@if (Model.Error != null) { <p class="alert" role="alert">@Model.Error</p> }
+<div id="tr-app" data-azure="@Flag("azure")" data-soniox="@Flag("soniox")" data-testo="@Flag("testo")" data-error="@Model.Provider">
+    <header class="tr-head">
+        <a href="/giorno">‹ Neo</a>
+        <h1>Traduttore</h1>
+        <span id="tr-time">00:00</span>
+    </header>
 
-@if (Model.Configured)
-{
-    <section id="tr-app">
+    <nav class="tr-tabs" aria-label="Sezioni del traduttore">
+        <a href="#call">Call</a>
+        <a href="#scrivi">Scrivi</a>
+        <a href="#impostazioni">Impostazioni</a>
+    </nav>
+
+    <section class="tr-core" data-tab="call">
+        <button type="button" id="tr-toggle" class="tr-reactor" aria-describedby="tr-status">
+            <canvas id="tr-canvas" width="640" height="640" aria-hidden="true"></canvas>
+            <svg viewBox="0 0 320 320" aria-hidden="true">
+                <g class="r1"><circle cx="160" cy="160" r="150" stroke-dasharray="2 9.78"/></g>
+                <g class="r2"><circle cx="160" cy="160" r="98" stroke-dasharray="120 34 40 11.25"/></g>
+                <g class="r3"><circle cx="160" cy="160" r="84" stroke-dasharray="4 6 30 12.78"/></g>
+                <g class="r4"><circle cx="160" cy="160" r="68"/></g>
+            </svg>
+            <b id="tr-label">Inizia</b>
+        </button>
+        <p id="tr-status" role="status"></p>
+        <dl class="tr-data">
+            <div><dt>Motore</dt><dd id="tr-engine">–</dd></div>
+            <div><dt>Audio</dt><dd id="tr-source">–</dd></div>
+            <div><dt>Parole</dt><dd id="tr-words">0</dd></div>
+        </dl>
+    </section>
+
+    <section class="tr-panel" data-tab="call">
         <div id="tr-setup">
-            <div class="tr-modes" role="radiogroup" aria-label="Da dove arriva la voce">
-                <label class="tr-mode" data-mode-pc hidden>
+            <fieldset>
+                <legend>Dove si svolge la call</legend>
+                <label class="tr-mode" data-pc hidden>
                     <input type="radio" name="mode" value="pc" />
-                    <span><b>Zoom è su questo PC</b><small>Prendo l'audio direttamente dal computer. Funziona anche con le cuffie.</small></span>
+                    <span><b>Zoom su questo PC</b>Prendo l'audio dal computer, anche con le cuffie.</span>
                 </label>
                 <label class="tr-mode">
                     <input type="radio" name="mode" value="mic" checked />
-                    <span><b>Zoom è su un altro dispositivo</b><small>Ascolto dal microfono: metti la call in vivavoce qui vicino.</small></span>
+                    <span><b>Zoom su un altro dispositivo</b>Ascolto dal microfono: metti la call in vivavoce qui vicino.</span>
                 </label>
-            </div>
-            <div data-help="pc" class="note" hidden>
-                Quando tocchi Inizia, scegli <b>Schermo intero</b> e attiva <b>Condividi anche l'audio di sistema</b>. Lo schermo non viene inviato a nessuno: uso solo l'audio.
-                <label class="check"><input type="checkbox" id="tr-voice" checked /> Traduci anche la mia voce</label>
-            </div>
-            <div data-help="mic" class="note">
-                La call è su questo stesso iPhone? Di solito Zoom tiene occupato il microfono e qui non arriva l'audio. Apri il traduttore sul PC e metti l'iPhone in vivavoce, oppure fai la call dal PC.
-            </div>
+            </fieldset>
+            <p data-help="pc" hidden>Nella finestra che si apre scegli <b>Schermo intero</b> e attiva <b>Condividi anche l'audio di sistema</b>. Uso solo l'audio, lo schermo non viene inviato.</p>
+            <p data-help="mic">La call è su questo stesso telefono? Di solito Zoom tiene occupato il microfono e qui non arriva l'audio. Apri il traduttore sul PC e metti il telefono in vivavoce.</p>
         </div>
-
-        <p id="tr-status" class="tr-status" role="status"></p>
-        <div id="tr-host">
-            <div id="tr-text" class="tr-text" data-view="both"></div>
-        </div>
-
-        <div class="tr-bar">
-            <div class="tr-level" aria-hidden="true"><i id="tr-level"></i></div>
-            <button class="btn hot big" type="button" id="tr-toggle">Inizia</button>
-            <div class="tr-tools">
-                <select id="tr-view" aria-label="Lingue mostrate">
-                    <option value="both">Inglese e italiano</option>
-                    <option value="it">Solo italiano</option>
-                    <option value="en">Solo inglese</option>
-                </select>
-                <button class="btn sm" type="button" id="tr-size" aria-label="Cambia la dimensione del testo">Aa</button>
-                <button class="btn sm" type="button" id="tr-pip" hidden>In primo piano</button>
-                <button class="btn sm" type="button" id="tr-save" hidden>Salva testo</button>
-                <button class="btn sm ghost" type="button" id="tr-clear" hidden>Cancella</button>
-            </div>
+        <div id="tr-host"><div id="tr-text" class="tr-text" data-view="both"></div></div>
+        <div class="tr-tools">
+            <select id="tr-view" aria-label="Lingue mostrate">
+                <option value="both">Inglese e italiano</option>
+                <option value="it">Solo italiano</option>
+                <option value="en">Solo inglese</option>
+            </select>
+            <button type="button" id="tr-size">Testo più grande</button>
+            <button type="button" id="tr-pip" hidden>Sopra Zoom</button>
+            <button type="button" id="tr-save" hidden>Salva testo</button>
+            <button type="button" id="tr-clear" hidden>Cancella</button>
         </div>
     </section>
+
+    <section class="tr-write" data-tab="scrivi" hidden>
+        <div class="tr-panel">
+            <label for="tx-it">Italiano</label>
+            <textarea id="tx-it" lang="it" maxlength="5000" placeholder="Scrivi qui in italiano"></textarea>
+            <div class="tr-tools"><button type="button" data-copy="it">Copia italiano</button></div>
+        </div>
+        <div class="tr-panel">
+            <label for="tx-en">Inglese</label>
+            <textarea id="tx-en" lang="en" maxlength="5000" placeholder="Oppure qui in inglese"></textarea>
+            <div class="tr-tools"><button type="button" data-copy="en">Copia inglese</button><button type="button" id="tx-clear">Cancella tutto</button></div>
+        </div>
+        <p id="tx-status" role="status"></p>
+    </section>
+
+    <section class="tr-settings" data-tab="impostazioni" hidden>
+        <div class="tr-panel">
+            <fieldset>
+                <legend>Motore per le call</legend>
+                <label class="tr-mode"><input type="radio" name="engine" value="auto" />
+                    <span><b>Automatico</b>Usa prima i motori gratuiti: Azure, poi Chrome, poi Soniox.</span></label>
+                <label class="tr-mode"><input type="radio" name="engine" value="azure" />
+                    <span><b>Azure <em>@State("azure")</em></b>Gratis 5 ore al mese. Va su PC e iPhone.</span></label>
+                <label class="tr-mode"><input type="radio" name="engine" value="browser" />
+                    <span><b>Chrome <em>Pronto</em></b>Gratis, senza account. Solo su PC.</span></label>
+                <label class="tr-mode"><input type="radio" name="engine" value="soniox" />
+                    <span><b>Soniox <em>@State("soniox")</em></b>A pagamento, circa 0,18 $ l'ora. Distingue chi parla e capisce anche l'italiano.</span></label>
+            </fieldset>
+            <p>Se il motore scelto si ferma durante una call, passo da solo a un altro motore collegato. Se non vuoi mai usare Soniox, togli la sua chiave. La scelta vale per questo dispositivo.</p>
+        </div>
+
+        <div class="tr-panel">
+            <h2>Chiavi</h2>
+            @{ await Key("azure", "Azure Speech, per le call", "westeurope"); }
+            @{ await Key("testo", "Azure Translator, per scrivere dall'iPhone", "westeurope"); }
+            @{ await Key("soniox", "Soniox, per le call", "us"); }
+            <p>Le chiavi restano cifrate sul tuo server.</p>
+        </div>
+        <p class="tr-note">Durante la call l'audio va al motore in uso: Microsoft, Google o Soniox. Avvisa gli altri partecipanti che stai trascrivendo.</p>
+    </section>
+</div>
+
+@functions {
+    async Task Key(string provider, string title, string region)
+    {
+        var error = Model.Provider == provider ? Model.Error : null;
+        <details open="@(error != null)">
+            <summary>@title <em>@(Model.Has(provider) ? "Collegato" : "Da collegare")</em></summary>
+            @if (error != null) { <p class="tr-error" role="alert">@error</p> }
+            @if (provider == "soniox")
+            {
+                <ol>
+                    <li>Crea un account su <a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a> e aggiungi credito.</li>
+                    <li>Crea una chiave API e incollala qui.</li>
+                </ol>
+            }
+            else
+            {
+                <ol>
+                    @if (provider == "azure") { <li>Crea una <a href="https://portal.azure.com/#create/Microsoft.CognitiveServicesSpeechServices" target="_blank" rel="noopener">risorsa Voce su Azure</a>.</li> }
+                    else { <li>Crea una <a href="https://portal.azure.com/#create/Microsoft.CognitiveServicesTextTranslation" target="_blank" rel="noopener">risorsa Translator su Azure</a>. Su PC non serve: traduce Chrome.</li> }
+                    <li>Scegli la regione <b>West Europe</b> e il piano <b>Free F0</b>. Con F0 non paghi: @(provider == "azure" ? "finite le 5 ore del mese, si ferma." : "finiti i 2 milioni di caratteri del mese, si ferma.")</li>
+                    <li>Apri la risorsa, vai su <b>Chiavi ed endpoint</b> e copia qui la chiave 1.</li>
+                </ol>
+            }
+            <form method="post" action="/traduttore?handler=Key">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="provider" value="@provider" />
+                <label for="key-@provider">Chiave</label>
+                <input id="key-@provider" name="apiKey" type="password" autocomplete="off" required />
+                <label for="region-@provider">Regione</label>
+                @if (provider == "soniox")
+                {
+                    <select id="region-@provider" name="region"><option value="us">Stati Uniti</option><option value="eu">Unione Europea</option></select>
+                }
+                else { <input id="region-@provider" name="region" value="@region" autocapitalize="none" required /> }
+                <button type="submit">Controlla e salva</button>
+            </form>
+            @if (Model.Has(provider))
+            {
+                <form method="post" action="/traduttore?handler=Remove">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="provider" value="@provider" />
+                    <button type="submit">Togli la chiave</button>
+                </form>
+            }
+        </details>
+    }
 }
 
-<details class="card" open="@(!Model.Configured || Model.Error != null)">
-    <summary>@(Model.Configured ? "Cambia la chiave Soniox" : "Collega Soniox, una volta sola")</summary>
-    <p class="small mute">Soniox è il servizio che trascrive e traduce. Crea un account su <a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a>, aggiungi un po' di credito, crea una chiave API e incollala qui. Resta cifrata sul tuo server.</p>
-    <form method="post" asp-page-handler="Key">
-        <label for="apiKey">Chiave API</label>
-        <input id="apiKey" name="apiKey" type="password" autocomplete="off" required />
-        <label class="check"><input type="checkbox" name="eu" value="true" /> La chiave è di un progetto nella regione UE</label>
-        <p><button class="btn hot" type="submit">Controlla e salva</button></p>
-    </form>
-</details>
-<p class="small mute">Durante l'ascolto l'audio va a Soniox. Avvisa gli altri partecipanti che stai trascrivendo la call.</p>
-
 @section Scripts {
-    @if (Model.Configured)
-    {
-        <script src="~/traduttore/captions.js" asp-append-version="true"></script>
-        <script src="~/traduttore/traduttore.js" asp-append-version="true"></script>
-    }
+    <script src="~/traduttore/motori.js" asp-append-version="true"></script>
+    <script src="~/traduttore/scrivi.js" asp-append-version="true"></script>
+    <script src="~/traduttore/traduttore.js" asp-append-version="true"></script>
 }

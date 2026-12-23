@@ -6,23 +6,29 @@ namespace Neo.Web.Pages.Translator;
 
 public class IndexModel(TranslatorService translator) : PageModel
 {
-    public bool Configured { get; set; }
     public string? Error { get; set; }
+    /// <summary>Motore a cui si riferisce l'errore.</summary>
+    public string? Provider { get; set; }
 
-    public void OnGet() => Configured = translator.IsConfigured;
+    public bool Has(string provider) => translator.IsConfigured(provider);
 
-    public async Task<IActionResult> OnPostKeyAsync(string? apiKey, bool eu)
+    public async Task<IActionResult> OnPostKeyAsync(string? provider, string? apiKey, string? region)
     {
         try
         {
-            await translator.SaveKeyAsync(apiKey, eu);
-            return Redirect("/traduttore");
+            await translator.SaveKeyAsync(provider, apiKey, region);
+            return Redirect("/traduttore#impostazioni");
         }
         catch (TranslatorException e)
         {
-            Error = e.Message;
-            Configured = translator.IsConfigured;
+            (Error, Provider) = (e.Message, provider);
             return Page();
         }
+    }
+
+    public async Task<IActionResult> OnPostRemoveAsync(string? provider)
+    {
+        await translator.RemoveKeyAsync(provider);
+        return Redirect("/traduttore#impostazioni");
     }
 }

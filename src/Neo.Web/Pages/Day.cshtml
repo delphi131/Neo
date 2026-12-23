@@ -64,7 +64,7 @@ else
     <p class="note" style="margin-top:12px">@Model.Day.Phase. @Model.Day.Notes@(daysToRace > 0 ? $" Mancano {daysToRace} giorni alla {Model.Settings.RaceName}." : "")</p>
 
 <div class="section-title"><span>La tua giornata</span><a href="/calendario">Calendario</a></div>
-    <p><a class="btn tint" href="/attivita">＋ Allenamento libero</a></p>
+    <p><a class="btn tint" href="/attivita">＋ Allenamento libero</a> <a class="btn" href="/traduttore">Traduttore call</a></p>
     <ul class="tl">
         @foreach (var i in Model.Day.Items.OrderBy(x => x.Time).ThenBy(x => x.Order))
         {

@@ -1,0 +1,79 @@
+@page "/traduttore"
+@model Neo.Web.Pages.Translator.IndexModel
+@{
+    ViewData["Title"] = "Traduttore";
+    ViewData["BodyClass"] = "translator";
+}
+<link rel="stylesheet" href="~/traduttore/traduttore.css" asp-append-version="true" />
+
+<header class="tr-head">
+    <a class="back" href="/giorno">Neo</a>
+    <h1>Traduttore <em>call</em></h1>
+</header>
+@if (Model.Error != null) { <p class="alert" role="alert">@Model.Error</p> }
+
+@if (Model.Configured)
+{
+    <section id="tr-app">
+        <div id="tr-setup">
+            <div class="tr-modes" role="radiogroup" aria-label="Da dove arriva la voce">
+                <label class="tr-mode" data-mode-pc hidden>
+                    <input type="radio" name="mode" value="pc" />
+                    <span><b>Zoom è su questo PC</b><small>Prendo l'audio direttamente dal computer. Funziona anche con le cuffie.</small></span>
+                </label>
+                <label class="tr-mode">
+                    <input type="radio" name="mode" value="mic" checked />
+                    <span><b>Zoom è su un altro dispositivo</b><small>Ascolto dal microfono: metti la call in vivavoce qui vicino.</small></span>
+                </label>
+            </div>
+            <div data-help="pc" class="note" hidden>
+                Quando tocchi Inizia, scegli <b>Schermo intero</b> e attiva <b>Condividi anche l'audio di sistema</b>. Lo schermo non viene inviato a nessuno: uso solo l'audio.
+                <label class="check"><input type="checkbox" id="tr-voice" checked /> Traduci anche la mia voce</label>
+            </div>
+            <div data-help="mic" class="note">
+                La call è su questo stesso iPhone? Di solito Zoom tiene occupato il microfono e qui non arriva l'audio. Apri il traduttore sul PC e metti l'iPhone in vivavoce, oppure fai la call dal PC.
+            </div>
+        </div>
+
+        <p id="tr-status" class="tr-status" role="status"></p>
+        <div id="tr-host">
+            <div id="tr-text" class="tr-text" data-view="both"></div>
+        </div>
+
+        <div class="tr-bar">
+            <div class="tr-level" aria-hidden="true"><i id="tr-level"></i></div>
+            <button class="btn hot big" type="button" id="tr-toggle">Inizia</button>
+            <div class="tr-tools">
+                <select id="tr-view" aria-label="Lingue mostrate">
+                    <option value="both">Inglese e italiano</option>
+                    <option value="it">Solo italiano</option>
+                    <option value="en">Solo inglese</option>
+                </select>
+                <button class="btn sm" type="button" id="tr-size" aria-label="Cambia la dimensione del testo">Aa</button>
+                <button class="btn sm" type="button" id="tr-pip" hidden>In primo piano</button>
+                <button class="btn sm" type="button" id="tr-save" hidden>Salva testo</button>
+                <button class="btn sm ghost" type="button" id="tr-clear" hidden>Cancella</button>
+            </div>
+        </div>
+    </section>
+}
+
+<details class="card" open="@(!Model.Configured || Model.Error != null)">
+    <summary>@(Model.Configured ? "Cambia la chiave Soniox" : "Collega Soniox, una volta sola")</summary>
+    <p class="small mute">Soniox è il servizio che trascrive e traduce. Crea un account su <a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a>, aggiungi un po' di credito, crea una chiave API e incollala qui. Resta cifrata sul tuo server.</p>
+    <form method="post" asp-page-handler="Key">
+        <label for="apiKey">Chiave API</label>
+        <input id="apiKey" name="apiKey" type="password" autocomplete="off" required />
+        <label class="check"><input type="checkbox" name="eu" value="true" /> La chiave è di un progetto nella regione UE</label>
+        <p><button class="btn hot" type="submit">Controlla e salva</button></p>
+    </form>
+</details>
+<p class="small mute">Durante l'ascolto l'audio va a Soniox. Avvisa gli altri partecipanti che stai trascrivendo la call.</p>
+
+@section Scripts {
+    @if (Model.Configured)
+    {
+        <script src="~/traduttore/captions.js" asp-append-version="true"></script>
+        <script src="~/traduttore/traduttore.js" asp-append-version="true"></script>
+    }
+}

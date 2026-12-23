@@ -17,6 +17,9 @@ calisthenics serale e alimentazione in deficit calorico, giorno per giorno.
 - **Calendario** delle 13 settimane, con fasi di base, costruzione, scarico e gara.
 - **Apple Watch**: riceve allenamenti, battito, calorie, km, peso e passi (Comandi rapidi di iOS o app Health Auto Export),
   li collega all'attività prevista e crea il resoconto da solo. Dal Watch puoi vedere il programma di oggi e segnare l'acqua.
+- **Traduttore call** (`/traduttore`): trascrive in inglese e traduce in italiano, in tempo reale, quello che si dice in una call Zoom.
+  Su PC (Chrome o Edge) prende l'audio dal computer, su iPhone ascolta dal microfono. Usa [Soniox](https://soniox.com): la chiave
+  si inserisce nella pagina e resta cifrata in `App_Data`.
 
 ## Provare in locale
 
@@ -44,6 +47,7 @@ Vedi [deploy/IIS.md](deploy/IIS.md).
 | `src/Neo.Web/Services` | Resoconti, ricezione dati Apple Watch, orologio (fuso Europe/Rome) |
 | `src/Neo.Web/Api` | API per l'app e per il Watch (`/api/watch/*`, protette da chiave) |
 | `src/Neo.Web/Pages` | Pagine: oggi, calendario, allenamento guidato, resoconti, Watch, profilo |
+| `src/Neo.Web/Pages/Translator`, `wwwroot/traduttore` | Traduttore simultaneo delle call |
 | `deploy` | Guida IIS, script PowerShell, script SQL |
 
 > Il piano è indicativo e non sostituisce il parere di un medico: a 46 anni, prima di preparare una maratona,

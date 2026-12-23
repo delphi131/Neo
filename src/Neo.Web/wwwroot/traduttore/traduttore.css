@@ -1,0 +1,38 @@
+/* Neo · traduttore simultaneo */
+body.translator .topbar{display:none}
+body.translator{padding-bottom:24px}
+body.translator .wrap{max-width:1000px;padding-top:max(12px,env(safe-area-inset-top))}
+.tr-head h1{margin:4px 0 14px}
+.tr-modes{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.tr-mode{display:flex;gap:12px;align-items:flex-start;margin:0;padding:14px 16px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);cursor:pointer}
+.tr-mode:has(:checked){border-color:var(--accent2);background:rgba(122,107,255,.16)}
+.tr-mode input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.tr-mode small{display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:2px}
+#tr-setup .note{margin-top:10px}
+.tr-status{min-height:1.42em;margin:12px 2px;color:var(--ok);font-size:15px;font-weight:600}
+.tr-status.bad{color:var(--warn)}
+.tr-text{--k:1;overflow-y:auto;overscroll-behavior:contain}
+.tr-text:empty{display:none}
+#tr-host .tr-text{max-height:50dvh}
+#tr-app.on #tr-host .tr-text{height:calc(100dvh - 330px);min-height:200px;max-height:none}
+.tr-text article{padding:12px 2px;border-top:1px solid var(--line)}
+.tr-text article:first-child{border-top:0}
+.tr-text small{color:var(--mute);font-size:13px}
+.tr-text small:empty{display:none}
+.tr-text p{margin:2px 0;overflow-wrap:anywhere}
+.tr-text p[lang=en]{font-size:calc(16px*var(--k));color:var(--mute)}
+.tr-text p[lang=it]{font-size:calc(21px*var(--k));line-height:1.35}
+.tr-text i{font-style:normal;opacity:.6}
+.tr-text[data-view=it] p[lang=en],.tr-text[data-view=en] p[lang=it]{display:none}
+.tr-text[data-view=en] p[lang=en]{font-size:calc(21px*var(--k));color:var(--ink)}
+.tr-bar{padding:10px 0}
+.tr-level{height:4px;border-radius:2px;background:var(--fill);overflow:hidden;margin-bottom:10px}
+.tr-level i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--water),var(--accent2));transition:width .1s linear}
+.tr-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tr-tools select{width:auto;padding:7px 12px;font-size:16px;border-radius:99px}
+@media(min-width:800px){
+ #tr-host .tr-text[data-view=both] article{display:grid;grid-template-columns:1fr 1.2fr;column-gap:28px}
+ #tr-host .tr-text[data-view=both] small{grid-column:1/-1}
+}
+body.pip{padding:8px 16px;height:100vh;overflow:hidden}
+body.pip .tr-text{height:100%}

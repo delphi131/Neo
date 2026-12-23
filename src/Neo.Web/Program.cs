@@ -39,6 +39,8 @@ builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<HealthIngestService>();
 builder.Services.AddScoped<PushService>();
 builder.Services.AddScoped<ExtraService>();
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<TranslatorService>();
 builder.Services.AddSingleton<PushScheduler>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PushScheduler>());
 
@@ -100,5 +102,6 @@ app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
 app.MapNeoApi();
 app.MapWatchApi();
+app.MapTranslatorApi();
 
 app.Run();

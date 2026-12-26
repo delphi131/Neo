@@ -1,7 +1,7 @@
 namespace Neo.Web.Data;
 
 public enum ItemType { Meal = 0, Workout = 1, Hydration = 2, Check = 3 }
-public enum WorkoutKind { None = 0, Rower = 1, Run = 2, Calisthenics = 3, Rest = 4, Stretching = 5, Race = 6 }
+public enum WorkoutKind { None = 0, Rower = 1, Run = 2, Calisthenics = 3, Rest = 4, Stretching = 5, Race = 6, Elliptical = 7, Sport = 8 }
 public enum ItemStatus { Pending = 0, Done = 1, Partial = 2, Skipped = 3 }
 public enum CheckKind { None = 0, Weight = 1, DailyCheck = 2, WeeklyReview = 3 }
 
@@ -49,6 +49,8 @@ public class PlanItem
     public DateTime? CompletedAtUtc { get; set; }
     /// <summary>Attività aggiunta da te (allenamento libero), non prevista dal piano.</summary>
     public bool IsExtra { get; set; }
+    /// <summary>Da dove viene una modifica al piano: "ellittica", "sport", "spostato", "ricalcolo" (null = come da piano).</summary>
+    public string? Tag { get; set; }
     /// <summary>Quando è partita la notifica push di inizio attività (null = non ancora inviata).</summary>
     public DateTime? NotifiedAtUtc { get; set; }
     public List<FoodPortion> Foods { get; set; } = new();
@@ -183,6 +185,9 @@ public class AppSettings
     public int NotifyLeadMin { get; set; }
     /// <summary>Versione del menu applicata ai giorni futuri (per aggiornarli quando cambia il menu).</summary>
     public int MenuVersion { get; set; }
+    /// <summary>Esito dell'ultimo ricalcolo del calendario (JSON).</summary>
+    public string? LastRecalcJson { get; set; }
+    public DateTime? LastRecalcUtc { get; set; }
 }
 
 /// <summary>Un dispositivo (iPhone, Mac...) iscritto alle notifiche push.</summary>

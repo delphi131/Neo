@@ -6,7 +6,7 @@ using Neo.Web.Services;
 
 namespace Neo.Web.Pages;
 
-public class ItemModel(PlanService plan, NeoDbContext db, ExtraService extras) : PageModel
+public class ItemModel(PlanService plan, NeoDbContext db, ExtraService extras, TrainingService training) : PageModel
 {
     public PlanItem Item { get; set; } = null!;
 
@@ -40,6 +40,18 @@ public class ItemModel(PlanService plan, NeoDbContext db, ExtraService extras) :
     {
         await plan.RestoreFoodAsync(portionId);
         TempData["Msg"] = "Rimesso l'alimento del piano.";
+        return Redirect($"/voce/{id}");
+    }
+
+    public async Task<IActionResult> OnPostEllipticalAsync(int id)
+    {
+        TempData["Msg"] = await training.ToEllipticalAsync(id) ? "Fatto: questa seduta ora è sull'ellittica." : "Non posso cambiarla (forse è già registrata).";
+        return Redirect($"/voce/{id}");
+    }
+
+    public async Task<IActionResult> OnPostBackToRunAsync(int id)
+    {
+        TempData["Msg"] = await training.BackToRunAsync(id) ? "Rimessa la corsa del piano." : "Non posso cambiarla.";
         return Redirect($"/voce/{id}");
     }
 

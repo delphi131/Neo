@@ -443,3 +443,40 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226104906_EllitticaSportRicalcolo'
+)
+BEGIN
+    ALTER TABLE [Settings] ADD [LastRecalcJson] nvarchar(max) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226104906_EllitticaSportRicalcolo'
+)
+BEGIN
+    ALTER TABLE [Settings] ADD [LastRecalcUtc] datetime2 NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226104906_EllitticaSportRicalcolo'
+)
+BEGIN
+    ALTER TABLE [PlanItems] ADD [Tag] nvarchar(40) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261226104906_EllitticaSportRicalcolo'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261226104906_EllitticaSportRicalcolo', N'10.0.16');
+END;
+
+COMMIT;
+GO
+

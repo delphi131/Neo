@@ -5,7 +5,7 @@ using Neo.Web.Services;
 
 namespace Neo.Web.Pages;
 
-public class DayModel(PlanService plan, Clock clock) : PageModel
+public class DayModel(PlanService plan, Clock clock, TrainingService training) : PageModel
 {
     public PlanDay? Day { get; set; }
     public DaySummary? Summary { get; set; }
@@ -15,6 +15,22 @@ public class DayModel(PlanService plan, Clock clock) : PageModel
     public AppSettings Settings { get; set; } = null!;
     public PlanItem? Next { get; set; }
     public string Greeting { get; set; } = "Ciao";
+    public DateOnly Today => clock.Today;
+
+    public async Task<IActionResult> OnPostSportAsync(string? date, string sport, TimeOnly start, decimal hours, bool moveLong)
+    {
+        var d = DateOnly.TryParse(date, out var x) ? x : clock.Today;
+        TempData["Msg"] = await training.ApplySportDayAsync(new SportDayInput(d, sport, start, (int)Math.Round(hours * 60), moveLong));
+        return Redirect($"/giorno/{Ui.Url(d)}");
+    }
+
+    public async Task<IActionResult> OnPostUndoSportAsync(string? date)
+    {
+        var d = DateOnly.TryParse(date, out var x) ? x : clock.Today;
+        await training.UndoSportDayAsync(d);
+        TempData["Msg"] = "Giornata di sport tolta: è tornato l'allenamento del piano.";
+        return Redirect($"/giorno/{Ui.Url(d)}");
+    }
 
     public async Task<IActionResult> OnGetAsync(string? date)
     {

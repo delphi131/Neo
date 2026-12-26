@@ -46,6 +46,13 @@ namespace Neo.Web.Data.Migrations
                     b.Property<int>("HeightCm")
                         .HasColumnType("int");
 
+                    b.Property<string>("LastRecalcJson")
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("LastRecalcUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("MenuVersion")
                         .HasColumnType("int");
 
@@ -362,6 +369,10 @@ namespace Neo.Web.Data.Migrations
                     b.Property<string>("Subtitle")
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Tag")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<TimeOnly>("Time")
                         .HasColumnType("time");

@@ -305,8 +305,10 @@ public static class PlanGenerator
                 hydration: "Bevi 150–200 ml ogni 20 minuti, a piccoli sorsi." + (kmNum >= 18 ? " Dopo 60' prendi un gel o 30 g di carboidrati ogni 40'." : "")),
             Step("Camminata di defaticamento", "walk", 5 * 60, 1),
         };
-        return Workout(WorkoutKind.Run, t, $"Lungo di corsa {km} km", "Sempre di corsa: con la pioggia max 60–75' di vogatore, una volta al mese",
+        var item = Workout(WorkoutKind.Run, t, $"Lungo di corsa {km} km", "Sempre di corsa: con la pioggia max 60–75' di vogatore, una volta al mese",
             "Prima: colazione ricca di carboidrati 2 ore prima, 400 ml d'acqua entro 1 ora prima.\nDurante: porta acqua o pianifica fontanelle.\n" + PostRun, steps);
+        item.DurationMin = estMin + 10;   // il lungo è a km: durata stimata a 6:30/km
+        return item;
     }
 
     private static PlanItem Race(TimeOnly t) => Workout(WorkoutKind.Race, t, "MARATONA DI ROMA 42,2 km", "Il giorno che stavi preparando",

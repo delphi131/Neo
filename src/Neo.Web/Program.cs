@@ -39,6 +39,7 @@ builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<HealthIngestService>();
 builder.Services.AddScoped<PushService>();
 builder.Services.AddScoped<ExtraService>();
+builder.Services.AddScoped<TrainingService>();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<TranslatorService>();
 builder.Services.AddSingleton<PushScheduler>();

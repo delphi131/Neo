@@ -24,7 +24,8 @@ public static class Ui
         _ => i.WorkoutKind switch
         {
             WorkoutKind.Rower => "Vogatore", WorkoutKind.Run => "Corsa", WorkoutKind.Calisthenics => "Corpo libero",
-            WorkoutKind.Stretching => "Mobilità", WorkoutKind.Race => "Gara", _ => "Allenamento",
+            WorkoutKind.Stretching => "Mobilità", WorkoutKind.Race => "Gara", WorkoutKind.Elliptical => "Ellittica",
+            WorkoutKind.Sport => "Sport", _ => "Allenamento",
         },
     };
 

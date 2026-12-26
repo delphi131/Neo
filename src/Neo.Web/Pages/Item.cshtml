@@ -23,6 +23,19 @@
 @if (i.Type == ItemType.Workout)
 {
     @if (i.Steps.Count > 0) { <p><a class="btn hot big" href="/allenamento/@i.Id">Inizia l'allenamento guidato</a></p> }
+    @if (i.Status == ItemStatus.Pending && i.WorkoutKind == WorkoutKind.Run)
+    {
+        <form method="post" asp-page-handler="Elliptical" asp-route-id="@i.Id" class="note">
+            Piove o vuoi risparmiare le articolazioni? Fai la stessa seduta sull'ellittica, con la resistenza giusta per ogni fase.
+            <button class="btn tint sm" type="submit">Fallo sull'ellittica</button>
+        </form>
+    }
+    @if (i.Status == ItemStatus.Pending && i.Tag == "ellittica")
+    {
+        <form method="post" asp-page-handler="BackToRun" asp-route-id="@i.Id" class="note">
+            <button class="btn ghost sm" type="submit">Torna alla corsa del piano</button>
+        </form>
+    }
     @if (i.WorkoutKind == WorkoutKind.Rower)
     {
         <div class="card"><h3>Tecnica della vogata</h3><div data-rowtech style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div></div>

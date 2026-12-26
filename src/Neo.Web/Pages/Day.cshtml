@@ -64,7 +64,39 @@ else
     <p class="note" style="margin-top:12px">@Model.Day.Phase. @Model.Day.Notes@(daysToRace > 0 ? $" Mancano {daysToRace} giorni alla {Model.Settings.RaceName}." : "")</p>
 
 <div class="section-title"><span>La tua giornata</span><a href="/calendario">Calendario</a></div>
-    <p><a class="btn tint" href="/attivita">＋ Allenamento libero</a> <a class="btn" href="/traduttore">Traduttore call</a></p>
+    @if (TempData["Msg"] is string msg) { <p class="alert">@msg</p> }
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <a class="btn tint" href="/attivita">＋ Allenamento libero</a> <a class="btn" href="/traduttore">Traduttore call</a>
+        @if (Model.Date >= Model.Today.AddDays(-1) && !Model.Day.Items.Any(i => i.Tag == "sport"))
+        {
+            <button class="btn tint" type="button" onclick="document.getElementById('sportday').hidden = !document.getElementById('sportday').hidden">⚽ Giornata di sport</button>
+        }
+    </div>
+    @if (Model.Day.Items.Any(i => i.Tag == "sport"))
+    {
+        <form method="post" asp-page-handler="UndoSport" asp-route-date="@Ui.Url(Model.Date)" class="note" style="margin-bottom:12px">
+            Oggi è una giornata di sport al posto dell'allenamento del piano.
+            <button class="btn ghost sm" type="submit">Togli la giornata di sport</button>
+        </form>
+    }
+    else
+    {
+        var hasLong = Model.Day.Items.Any(i => i.Type == ItemType.Workout && i.Title.StartsWith("Lungo") && i.Status == ItemStatus.Pending);
+        <form id="sportday" method="post" asp-page-handler="Sport" asp-route-date="@Ui.Url(Model.Date)" class="card" hidden>
+            <h3>Giornata di sport</h3>
+            <p class="small mute">Per un'attività che non c'entra col piano, come il footgolf. Prende il posto dell'allenamento principale del giorno e aggiunge acqua e uno spuntino per il campo. Il corpo libero della sera resta: fallo solo se te la senti.</p>
+            <div class="grid2">
+                <div><label>Sport</label><select name="sport">@foreach (var sp in TrainingService.Sports) { <option value="@sp.Key">@sp.Name</option> }</select></div>
+                <div><label>Inizio</label><input name="start" type="time" value="10:00" required /></div>
+                <div><label>Durata (ore)</label><input name="hours" inputmode="decimal" value="3" required /></div>
+            </div>
+            @if (hasLong)
+            {
+                <label class="check"><input type="checkbox" name="moveLong" value="true" checked /> Sposta il lungo di oggi a domani (al posto dell'allenamento del mattino)</label>
+            }
+            <p><button class="btn hot" type="submit">Metti la giornata di sport</button></p>
+        </form>
+    }
     <ul class="tl">
         @foreach (var i in Model.Day.Items.OrderBy(x => x.Time).ThenBy(x => x.Order))
         {

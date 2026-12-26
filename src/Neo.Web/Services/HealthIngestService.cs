@@ -139,6 +139,8 @@ public class HealthIngestService(NeoDbContext db, Clock clock, ExtraService extr
             var localStart = clock.ToLocal(ww.StartUtc);
             var key = ww.ActivityType.ToLowerInvariant() switch
             {
+                var x when x.Contains("golf") || x.Contains("calcio") || x.Contains("soccer") => "footgolf",
+                var x when x.Contains("ellipt") || x.Contains("ellitt") => "ellittica",
                 var x when x.Contains("run") || x.Contains("cors") => "corsa",
                 var x when x.Contains("row") || x.Contains("vog") || x.Contains("rem") => "vogatore",
                 var x when x.Contains("walk") || x.Contains("cammin") => "camminata",
@@ -181,7 +183,9 @@ public class HealthIngestService(NeoDbContext db, Clock clock, ExtraService extr
     {
         var s = type.ToLowerInvariant();
         // Sport che il piano non prevede: diventano attività libere.
-        if (new[] { "swim", "nuot", "cycl", "bici", "bike", "tennis", "padel", "calcio", "soccer", "skiing", "hiking", "escurs" }.Any(s.Contains))
+        if (s.Contains("golf") || s.Contains("calcio") || s.Contains("soccer")) return [WorkoutKind.Sport];
+        if (s.Contains("ellipt") || s.Contains("ellitt")) return [WorkoutKind.Elliptical, WorkoutKind.Run];
+        if (new[] { "swim", "nuot", "cycl", "bici", "bike", "tennis", "padel", "skiing", "hiking", "escurs" }.Any(s.Contains))
             return [];
         if (s.Contains("row") || s.Contains("vog") || s.Contains("remo") || s.Contains("rema")) return [WorkoutKind.Rower];
         if (s.Contains("run") || s.Contains("cors") || s.Contains("marat")) return [WorkoutKind.Run, WorkoutKind.Race];

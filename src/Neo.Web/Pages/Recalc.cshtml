@@ -1,0 +1,34 @@
+@page "/ricalcolo"
+@model RecalcModel
+@{
+    ViewData["Title"] = "Ricalcola il calendario";
+    var r = Model.Report;
+}
+<a class="back" href="/impostazioni">Profilo</a>
+<h1>Ricalcola il <em>calendario</em></h1>
+<p class="mute">Neo guarda le ultime due settimane (allenamenti fatti e saltati, attività in più come il footgolf, pasti, peso e dolori) e adatta i giorni da domani in poi:</p>
+<ul class="small">
+    <li><b>Pasti:</b> porzioni di pasta, pane, riso e avena più grandi o più piccole in base a come va il peso.</li>
+    <li><b>Allenamenti:</b> se hai saltato molto o hai dolori, la prossima settimana è più leggera. Il piano non diventa mai più duro di quello previsto.</li>
+    <li><b>Cosa non tocca:</b> le giornate passate, tutto quello che hai già registrato, i pasti con alimenti cambiati a mano, le giornate di sport e la gara.</li>
+</ul>
+<p class="small mute">Puoi ricalcolare quando vuoi: ogni volta Neo riparte dal piano originale, quindi le modifiche non si sommano.</p>
+<form method="post"><button class="btn hot big" type="submit">Ricalcola adesso</button></form>
+
+@if (r != null)
+{
+    <div class="section-title"><span>@(Model.Fresh ? "Fatto" : "Ultimo ricalcolo") · @r.AtLocal.ToString("d MMMM HH:mm", Ui.It)</span></div>
+    <div class="kpis">
+        <div class="kpi"><b>@r.WorkoutsDone / @r.WorkoutsPlanned</b><span>allenamenti del piano fatti</span></div>
+        <div class="kpi"><b>@r.ExtraWorkouts</b><span>attività in più (@r.ExtraMinutes')</span></div>
+        <div class="kpi"><b>@r.MealsDone / @r.MealsPlanned</b><span>pasti segnati</span></div>
+        <div class="kpi"><b>@(r.KgPerWeek is decimal k ? k.ToString("+0.0;-0.0") + " kg" : "—")</b><span>peso a settimana</span></div>
+        <div class="kpi"><b>@(r.CarbFactor == 1m ? "=" : r.CarbFactor.ToString("P0"))</b><span>porzioni di carboidrati</span></div>
+        <div class="kpi"><b>@(r.TrainingFactor == 1m ? "=" : r.TrainingFactor.ToString("P0"))</b><span>durata allenamenti prossimi 7 giorni</span></div>
+    </div>
+    <div class="card">
+        <h3>Cosa ho visto e cosa ho cambiato</h3>
+        <ul>@foreach (var n in r.Notes) { <li>@n</li> }</ul>
+        <p class="small mute">Modificati @r.MealsChanged pasti e @r.WorkoutsChanged allenamenti in @r.DaysChanged giornate.</p>
+    </div>
+}

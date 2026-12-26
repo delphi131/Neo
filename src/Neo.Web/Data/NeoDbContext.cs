@@ -55,6 +55,8 @@ public class NeoDbContext(DbContextOptions<NeoDbContext> options) : DbContext(op
             e.HasIndex(x => x.Endpoint).IsUnique();
         });
         m.Entity<PlanItem>().HasIndex(x => x.NotifiedAtUtc);
+        m.Entity<PlanItem>().Property(x => x.Tag).HasMaxLength(40);
+        m.Entity<AppSettings>().Property(x => x.LastRecalcJson).HasMaxLength(8000);
         m.Entity<HealthSample>(e =>
         {
             e.HasIndex(x => new { x.Metric, x.StartUtc });

@@ -15,6 +15,8 @@ public class ExtraService(NeoDbContext db, PlanService plan, Clock clock)
     [
         new("corsa", "Corsa", WorkoutKind.Run, 9.8m, "run"),
         new("vogatore", "Vogatore", WorkoutKind.Rower, 7m, "row"),
+        new("ellittica", "Ellittica", WorkoutKind.Elliptical, 5m, "elliptical"),
+        new("footgolf", "Footgolf", WorkoutKind.Sport, 4.5m, "footgolf"),
         new("corpo-libero", "Corpo libero", WorkoutKind.Calisthenics, 5m, "body"),
         new("camminata", "Camminata veloce", WorkoutKind.Stretching, 4.3m, "walk"),
         new("bici", "Bici", WorkoutKind.Rest, 7.5m, "bike"),

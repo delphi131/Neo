@@ -28,7 +28,7 @@
 
   const speakStep = s => {
     let t = s.name;
-    if (s.level) t += `. Livello ${s.level.replace('–', ' a ')}, ${s.spm.replace('–', ' ')} colpi al minuto`;
+    if (s.level) t += `. Livello ${s.level.replace('–', ' a ')}` + (s.spm ? `, ${s.spm.replace('–', ' ')} ${s.key === 'elliptical' ? 'passi' : 'colpi'} al minuto` : '');
     if (s.sec) t += `. ${s.sec >= 60 ? Math.round(s.sec / 60) + ' minuti' : s.sec + ' secondi'}`;
     else if (s.reps) t += `. ${s.reps} ripetizioni`;
     say(t);
@@ -45,7 +45,7 @@
     $('pl-zone').textContent = D.kind === 'Calisthenics' || D.kind === 'Stretching' ? '' : (s.zoneName || '');
     $('pl-name').textContent = s.name;
     let meta = '';
-    if (s.level) meta += `<span class="pill z${s.zone}">Livello ${s.level}</span><span class="pill z${s.zone}">${s.spm} colpi/min</span>`;
+    if (s.level) meta += `<span class="pill z${s.zone}">Livello ${s.level}</span>` + (s.spm ? `<span class="pill z${s.zone}">${s.spm} ${s.key === 'elliptical' ? 'passi' : 'colpi'}/min</span>` : '');
     else if (s.zoneName && (D.kind === 'Run' || D.kind === 'Race')) meta += `<span class="pill z${s.zone}">${s.zoneName}</span>`;
     if (s.sec) meta += `<span class="pill">${fmt(s.sec)}</span>`;
     $('pl-meta').innerHTML = meta;
@@ -60,7 +60,7 @@
     $('pl-next').textContent = n ? `Dopo: ${n.name}${n.sec ? ' · ' + fmt(n.sec) : n.reps ? ' · ' + n.reps : ''}${n.level ? ' · liv. ' + n.level : ''}` : 'Ultima fase!';
     const spm = s.spm ? parseInt(s.spm) : 22;
     $('pl').classList.toggle('running', st.mode === 'run' || st.mode === 'get');
-    $('pl-orb').style.setProperty('--beat', (s.key === 'row' ? 60 / spm : s.key === 'run' ? 0.7 : 4) + 's');
+    $('pl-orb').style.setProperty('--beat', (s.key === 'row' ? 60 / spm : s.key === 'run' || s.key === 'elliptical' ? 0.7 : 4) + 's');
     $('pl-orb').style.animationPlayState = st.mode === 'run' ? 'running' : 'paused';
     if (st.mode === 'run' || st.mode === 'get') NeoFig.animate($('pl-fig'), s.fig, spm); else { NeoFig.stop($('pl-fig')); $('pl-fig').innerHTML = NeoFig.svg(s.fig); }
     $('pl-prev').disabled = st.idx === 0;
